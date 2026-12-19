@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "Mere tid · Tidssporet",
-  "short_name": "Mere tid",
-  "description": "Kalenderrevision for direktionen: se, hvilket job tiden viser, og hvad der kan forkortes, overdrages eller forlades.",
+  "name": "Tidssporet · Friisnæs",
+  "short_name": "Tidssporet",
+  "description": "Fra mandat til tid: undersøg forskellen på det, du er ansat til, og det, du bruger tiden på.",
   "lang": "da",
   "start_url": "./",
   "scope": "./",
