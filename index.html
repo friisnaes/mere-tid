@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="version" content="0.3.0">
+<meta name="version" content="0.4.0">
 <title>Tidssporet: kalenderrevision for direktionen | Friisnæs</title>
 <meta name="description" content="Læg to måneders kalender ved siden af mandatet. Se, hvilket job tiden viser, og hvad der kan forkortes, overdrages eller forlades. Prototype med demodata.">
 <meta name="author" content="Thomas Friisnæs">
@@ -440,6 +440,27 @@
   .kp-greb span{grid-column:1/-1;font-size:14.5px;color:var(--txt-2)}
   .kp-cta{border-top:1px solid var(--rule-2);margin-top:34px;padding-top:30px}
   .kp-cta>p{font-family:var(--serif);font-size:clamp(22px,3.6vw,28px);line-height:1.3;color:#fff;max-width:520px}
+  .imp-n{font-size:13.5px;color:var(--txt-2);margin:10px 0 0;max-width:640px}
+  .imp .tal{margin:10px 0 2px}.imp fieldset{margin-top:16px}
+  .opt button[disabled]{opacity:.38;cursor:default}
+  /* ---------- Ud i livet ---------- */
+  .udl-b{margin-top:16px;border-top:1px solid var(--p-rule);padding-top:14px}
+  .udl-h{display:flex;justify-content:space-between;align-items:flex-end;gap:10px 14px;flex-wrap:wrap}
+  .udl-h small{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;color:var(--red);margin-bottom:2px}
+  .udl-h b{font-family:var(--serif);font-weight:500;font-size:21px;line-height:1.2;color:#111}
+  .udl-h em{font-style:normal;font-size:14px;color:var(--p-2);white-space:nowrap}
+  .udl-b>.u{margin:6px 0 0}
+  .udl-l{list-style:none;margin:10px 0 0}
+  .udl-l li{display:grid;grid-template-columns:1fr auto;gap:1px 14px;padding:9px 0;border-top:1px solid var(--p-rule);break-inside:avoid}
+  .udl-l li b{font-weight:500;color:#111}
+  .udl-l li em{font-style:normal;color:#111;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .udl-l li span{grid-column:1/-1;font-size:14.5px;color:var(--p-2)}
+  .udl-t li b small{display:inline-block;min-width:62px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;color:var(--red)}
+  .udl-n{list-style:none;counter-reset:udl;margin:10px 0 0}
+  .udl-n li{counter-increment:udl;display:grid;grid-template-columns:26px 1fr;gap:2px 10px;padding:11px 0;border-top:1px solid var(--p-rule);break-inside:avoid}
+  .udl-n li::before{content:counter(udl);font-family:var(--serif);font-size:19px;line-height:1.3;color:var(--red);grid-row:1/3}
+  .udl-n li b{font-weight:500;color:#111}
+  .udl-n li span{grid-column:2;font-size:14.5px;color:var(--p-2)}
   .kun-print{display:none}
   .fod a{color:var(--txt-2)}
   /* ---------- Udskrift og PDF: kun papiret, sort på hvidt ---------- */
@@ -565,7 +586,8 @@ const tidTilMin = kl => { const [h, m] = kl.split(':').map(Number); return h * 6
 
 function bygKalender(profil) {
   const rnd = tilf(profil.seed);
-  const optaget = Array.from({ length: DAGE }, () => []);
+  const UG = profil.uger || UGER, DG = UG * 5;   // perioden følger profilen: ni uger som standard
+  const optaget = Array.from({ length: DG }, () => []);
   const fri = (dag, start, min) => optaget[dag].every(o => start + min <= o[0] || start >= o[1]);
   const TIDLIGST = 7 * 60 + 30, SENEST = 18 * 60 + 30;
 
@@ -573,9 +595,9 @@ function bygKalender(profil) {
     const graense = sen ? 22 * 60 : SENEST;
     const uge = Math.floor(dag / 5);
     const raekke = [uge, uge + 1, uge - 1];
-    for (let u = 0; u < UGER; u++) if (!raekke.includes(u)) raekke.push(u);
+    for (let u = 0; u < UG; u++) if (!raekke.includes(u)) raekke.push(u);
     for (const u of raekke) {
-      if (u < 0 || u >= UGER) continue;
+      if (u < 0 || u >= UG) continue;
       for (let d = 0; d < 5; d++) {
         const kandidat = u * 5 + ((dag % 5) + d) % 5;
         for (let s = oensket; s + min <= graense; s += 15) if (fri(kandidat, s, min)) return [kandidat, s];
@@ -586,7 +608,10 @@ function bygKalender(profil) {
   }
 
   const STARTER = [8 * 60, 9 * 60 + 30, 11 * 60, 12 * 60 + 30, 14 * 60, 15 * 60 + 30, 16 * 60 + 30];
-  const grupper = profil.grupper.map((def, i) => Object.assign({ id: profil.id + '-' + i, occ: [] }, def));
+  // Møder hentet fra en kalenderfil har deres rigtige dage og klokkeslæt med og skal ikke placeres.
+  const grupper = profil.grupper.map((def, i) => Object.assign({ id: profil.id + '-' + i, occ: [] }, def,
+    def.occ ? { occ: def.occ.filter(o => o.dag >= 0 && o.dag < DG).map(o => Object.assign({}, o)), hentet: true } : null));
+  for (const g of grupper) if (g.hentet) for (const o of g.occ) optaget[o.dag].push([o.start, o.start + o.min]);
   let ikkePlaceret = 0;
   const book = (g, dag, oensket, min) => {
     const p = placer(dag, oensket, min, g.sen);
@@ -597,12 +622,12 @@ function bygKalender(profil) {
 
   // Faste møder først: de har deres egen plads i ugen. Sjældne og lange møder får første valg.
   const RANG = { k: 0, m: 1, u2: 2, u: 3, d: 4 };
-  const faste = grupper.filter(g => g.f !== 'x').sort((a, b) => RANG[a.f] - RANG[b.f] || b.min - a.min);
+  const faste = grupper.filter(g => g.f !== 'x' && !g.hentet).sort((a, b) => RANG[a.f] - RANG[b.f] || b.min - a.min);
   for (const g of faste) {
     // Møder uden fast dag og tid (den tomme profil) får en plads i ugen.
     const kl = g.kl ? tidTilMin(g.kl) : STARTER[Math.floor(rnd() * STARTER.length)];
     const ugedag = g.dag || 1 + Math.floor(rnd() * 5);
-    for (let u = 0; u < UGER; u++) {
+    for (let u = 0; u < UG; u++) {
       const off = g.uge || 0;
       const med = g.f === 'd' || g.f === 'u' || (g.f === 'u2' && u % 2 === off % 2) ||
         (g.f === 'm' && u % 4 === off % 4) || (g.f === 'k' && u === off);
@@ -613,10 +638,10 @@ function bygKalender(profil) {
   }
   // Enkeltstående møder lægges i hullerne.
   // De længste først, så halve dage får plads.
-  const enkelte = grupper.filter(g => g.f === 'x').sort((a, b) => Math.max(...b.min) - Math.max(...a.min));
+  const enkelte = grupper.filter(g => g.f === 'x' && !g.hentet).sort((a, b) => Math.max(...b.min) - Math.max(...a.min));
   for (const g of enkelte) {
     for (let i = 0; i < g.ant; i++) {
-      const uge = g.uger ? g.uger[i % g.uger.length] : Math.floor((i + rnd()) * UGER / g.ant) % UGER;
+      const uge = g.uger ? g.uger[i % g.uger.length] : Math.floor((i + rnd()) * UG / g.ant) % UG;
       const wd = Math.floor(rnd() * 5);
       const min = g.min[Math.floor(rnd() * g.min.length)];
       const kl = g.kl ? tidTilMin(g.kl) : STARTER[Math.floor(rnd() * STARTER.length)];
@@ -628,7 +653,7 @@ function bygKalender(profil) {
     g.basisMin = g.f === 'x' ? Math.round(g.occ.reduce((s, o) => s + o.min, 0) / Math.max(1, g.occ.length)) : g.min;
     g.totalMin = g.occ.reduce((s, o) => s + o.min, 0);
   }
-  return { profil, grupper, ikkePlaceret };
+  return { profil, grupper, ikkePlaceret, uger: UG };
 }
 
 /* ---------- Standardvalg: eksemplets sortering ---------- */
@@ -695,19 +720,21 @@ function fokusBlokke(intervallerPrDag) {
 
 function beregn(model, valg) {
   const nul = () => ({ foer: 0, efter: 0 });
+  const UG = model.uger || UGER;
   const R = {
+    uger: UG,
     basisMin: 0, antal: 0, fastMin: 0, enkeltMin: 0, egneMin: 0, andresMin: 0,
     sikret: 0, regel: 0, test: 0, org: 0, usorteretMin: 0,
     kontekst: {}, rolle: {}, matrix: {}, kerne: model.profil.kerne.map(nul), udenfor: nul(),
     kraft: {}, dom: { skal: 0, maaske: 0, ikke: 0, usorteret: 0 },
     egneSkal: 0, andresSkal: 0,
-    ugeFoer: Array(UGER).fill(0), ugeEfter: Array(UGER).fill(0),
+    ugeFoer: Array(UG).fill(0), ugeEfter: Array(UG).fill(0),
     deleg: {}, grupper: {}, forekomster: []
   };
   for (const k of KONTEKST_ORDEN) { R.kontekst[k] = nul(); R.matrix[k] = {}; for (const r of ROLLE_ORDEN) R.matrix[k][r] = nul(); }
   for (const r of ROLLE_ORDEN) R.rolle[r] = nul();
   for (const k of KRAFT_ORDEN) R.kraft[k] = 0;
-  const foerDag = Array.from({ length: DAGE }, () => []), efterDag = Array.from({ length: DAGE }, () => []);
+  const foerDag = Array.from({ length: UG * 5 }, () => []), efterDag = Array.from({ length: UG * 5 }, () => []);
 
   for (const g of model.grupper) {
     const v = valg[g.id];
@@ -759,14 +786,17 @@ function beregn(model, valg) {
 
 /* ---------- Små hjælpere til visningen ---------- */
 
-const prUge = min => min / 60 / UGER;                        // timer pr. uge
+const prUge = (min, uger = UGER) => min / 60 / uger;         // timer pr. uge; eksemplerne har ni uger
 const tal = (x, d = 1) => (Math.round(x * 10 ** d) / 10 ** d).toLocaleString('da-DK', { minimumFractionDigits: d, maximumFractionDigits: d });
 const timer = min => tal(prUge(min)) + ' t';
 const pct = (del, hel) => hel ? Math.round(del / hel * 100) : 0;
 const kontekstNavn = (profil, k) => (profil.kontekstNavn && profil.kontekstNavn[k]) || KONTEKST[k];
 const UGEDAGE = ['man', 'tirs', 'ons', 'tors', 'fre'];
-function datoFor(dag) {
-  const d = new Date(Date.UTC(START_DATO[0], START_DATO[1], START_DATO[2] + Math.floor(dag / 5) * 7 + dag % 5));
+function datoFor(dag, mandage) {
+  const u = Math.floor(dag / 5), wd = dag % 5;
+  let d;
+  if (mandage && mandage[u]) { const [y, m, dd] = mandage[u].split('-').map(Number); d = new Date(Date.UTC(y, m - 1, dd + wd)); }
+  else d = new Date(Date.UTC(START_DATO[0], START_DATO[1], START_DATO[2] + u * 7 + wd));
   return UGEDAGE[dag % 5] + ' ' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1);
 }
 const klok = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
@@ -1301,17 +1331,20 @@ const mellem = (x, a, b, std) => { const n = Number(x); return Number.isFinite(n
 
 /* Den tomme profil bygges af det, direktøren selv har skrevet. */
 function egenProfil() {
-  const e = S.egen;
+  const e = S.egen, per = e.periode || null;
   const kerne = e.kerne.map((k, i) => (k || '').trim() || 'Bidrag ' + (i + 1));
   return {
     id: 'egen', egen: true, rolle: e.rolle === 'Anden' ? '' : e.rolle, titel: '', navn: 'Din egen profil', firma: null,
     hvem: [e.rolle === 'Anden' ? '' : e.rolle, e.virksomhed.trim()].filter(Boolean).join(' · ') || 'Din egen profil',
     moenster: '', kilde: '', mandat: '', arbejdsuge: e.arbejdsuge, akse: AKSE, seed: 2027,
+    uger: per ? per.uger : undefined, ugeNr: per ? per.ugeNr : undefined, mandage: per ? per.mandage : undefined, kildefil: per ? per.kilde : undefined,
     udfyldt: e.kerne.map(k => !!(k || '').trim()),
     kerne, kerneKort: kerne.map(k => k.length > 24 ? k.slice(0, 22).trim() + '…' : k),
     folk: ['En direkte rapport', 'En kollega i direktionen', 'En fagchef', 'Min assistent'],
     fire: { beskyt: '', reducer: '', flyt: '', tagop: '' },
-    grupper: e.moeder.map((m, i) => m.f === 'x'
+    grupper: e.moeder.map((m, i) => m.occ
+      ? { id: 'egen-' + m.id, t: m.t, k: m.k, f: m.f, min: m.f === 'x' ? [m.min] : m.min, ant: m.occ.length, n: m.n, ind: m.ind, d: m.d0 || undefined, occ: m.occ.map(o => ({ dag: o[0], start: o[1], min: o[2], t: o[3] })) }
+      : m.f === 'x'
       ? { id: 'egen-' + m.id, t: m.t, k: m.k, f: 'x', ant: m.ant, min: [m.min], n: m.n, ind: m.ind }
       : { id: 'egen-' + m.id, t: m.t, k: m.k, f: m.f, min: m.min, n: m.n, ind: m.ind, uge: i % 4 })
   };
@@ -1338,7 +1371,11 @@ function opdater() {
 function aendretEgen() { delete MODELLER.egen; gem(); }
 
 /* ---------- Tekst og tal ---------- */
-const tU = min => tal(prUge(min));                                   // timer pr. uge, én decimal
+const tU = min => tal(prUge(min, R.uger));                                   // timer pr. uge, én decimal
+const ugeNr = (p, u) => (p.ugeNr && p.ugeNr[u]) || UGE0 + u;
+const periodeOrd = () => R.uger >= 16 ? 'fire måneder' : R.uger >= 12 ? 'tre måneder' : 'to måneder';
+const stor = s => s.charAt(0).toUpperCase() + s.slice(1);
+const periodeLinje = () => P.ugeNr ? `Perioden er ${R.uger} uger, uge ${P.ugeNr[0]} til ${P.ugeNr[P.ugeNr.length - 1]}` : `Perioden er uge ${UGE0}–${UGE0 + UGER - 1}, 2026`;
 const arbejdsuge = () => P.egen ? S.egen.arbejdsuge : Number(S.uge[P.id]) || P.arbejdsuge;
 const kerneNavn = i => (S.kerne[P.id] && S.kerne[P.id][i]) || P.kerne[i];
 const kerneIdx = () => P.kerne.map((_, i) => i).filter(i => !P.udfyldt || P.udfyldt[i]);
@@ -1388,8 +1425,8 @@ const ordnede = () => M.grupper.slice().sort((a, b) => (a.d === 'nej') - (b.d ==
 /* ---------- Kalenderaftrykket ---------- */
 function aftryk(mode, p = P, r = R, begge = false) {
   const [a0, a1] = p.akse, span = a1 - a0;
-  const perDag = Array.from({ length: DAGE }, () => []);
-  for (const f of r.forekomster) perDag[f.o.dag].push(f);
+  const perDag = Array.from({ length: r.uger * 5 }, () => []);
+  for (const f of r.forekomster) if (perDag[f.o.dag]) perDag[f.o.dag].push(f);
   const seg = (start, min, kl, tip) => {
     const s = Math.max(a0, start), e = Math.min(a1, start + min);
     if (e <= s) return '';
@@ -1402,12 +1439,12 @@ function aftryk(mode, p = P, r = R, begge = false) {
     net += `<i style="left:${x}%"></i>`;
   }
   h += `</div><div class="fp-net" aria-hidden="true">${net}</div>`;
-  for (let u = 0; u < UGER; u++) {
-    h += `<div class="fp-uge" style="--u:${u}"><b>${UGE0 + u}</b><div class="fp-dage">`;
+  for (let u = 0; u < r.uger; u++) {
+    h += `<div class="fp-uge" style="--u:${u}"><b>${ugeNr(p, u)}</b><div class="fp-dage">`;
     for (let d = 0; d < 5; d++) {
       h += '<div class="fp-dag">';
       for (const { g, o, e } of perDag[u * 5 + d]) {
-        const tip = g.t + ' · ' + datoFor(o.dag) + ' · ' + klok(o.start) + '–' + klok(o.start + o.min);
+        const tip = (o.t || g.t) + ' · ' + datoFor(o.dag, p.mandage) + ' · ' + klok(o.start) + '–' + klok(o.start + o.min);
         if (e.status === 'nej') h += seg(o.start, o.min, 'nej', tip + ' · tæller ikke med');
         else if ((mode === 'foer' && !begge) || e.status === 'behold') h += seg(o.start, o.min, '', tip);
         else if (e.status === 'kortere') h += seg(o.start, e.min, 'del', tip) + seg(o.start + e.min, o.min - e.min, 'fri', tip + ' · kan forkortes');
@@ -1421,7 +1458,7 @@ function aftryk(mode, p = P, r = R, begge = false) {
   if (mode === 'efter' || begge) h += '<span class="kun-efter"><i class="fri"></i>Frigjort</span><span class="kun-efter"><i class="test"></i>Afprøves</span>';
   h += '<span><i class="nej"></i>Rejse og privat</span></div>';
   h += `<details class="tabel"><summary>Vis ugerne som tal</summary><table><tr><th>Uge</th><th>Mødetimer</th>${mode === 'efter' || begge ? '<th>Efter</th>' : ''}</tr>`;
-  for (let u = 0; u < UGER; u++) h += `<tr><td>${UGE0 + u}</td><td>${tal(r.ugeFoer[u] / 60)}</td>${mode === 'efter' || begge ? '<td>' + tal(r.ugeEfter[u] / 60) + '</td>' : ''}</tr>`;
+  for (let u = 0; u < r.uger; u++) h += `<tr><td>${ugeNr(p, u)}</td><td>${tal(r.ugeFoer[u] / 60)}</td>${mode === 'efter' || begge ? '<td>' + tal(r.ugeEfter[u] / 60) + '</td>' : ''}</tr>`;
   return h + '</table></details>';
 }
 const skift = (felt, vaerdi) => `<div class="skift" role="group" aria-label="Vis kalenderen før eller efter">
@@ -1445,7 +1482,7 @@ function profilKort(p) {
   return `<article class="card profil${p.id === S.p ? ' valgt' : ''}">
       <p class="rolle"><b>${esc(p.rolle)}</b><span>${esc(p.titel)}</span></p>
       <h3>${esc(p.navn)}</h3><p class="mo">${esc(p.moenster)}</p>
-      <p class="n"><b>${tU(r.basisMin)}</b> mødetimer om ugen · <b>${pct(r.frigjort, r.basisMin)} %</b> kan frigøres</p>
+      <p class="n"><b>${tal(prUge(r.basisMin))}</b> mødetimer om ugen · <b>${pct(r.frigjort, r.basisMin)} %</b> kan frigøres</p>
       <div class="row"><button class="btn btn-red btn-sm" data-a="profil" data-p="${p.id}" data-t="5">Se analysen</button>
       <button class="btn btn-ghost btn-sm" data-a="profil" data-p="${p.id}" data-t="1">Trin for trin</button></div>
     </article>`;
@@ -1533,7 +1570,7 @@ function vForside() {
     <div class="card pang${efter ? ' er-efter' : ''}">
       <div class="pang-top"><p class="pang-tal"><b data-hero="tal" data-foer="${foerT.toFixed(2)}" data-efter="${efterT.toFixed(2)}">${tal(efter ? efterT : foerT)}</b><span>mødetimer om ugen</span></p>${skift('fp0', S.fp0)}</div>
       ${aftryk(S.fp0, hp, hr, true)}
-      <p class="hero-fod"><span class="kun-f">Konstrueret eksempel: administrerende direktør i en medicovirksomhed. Hver stribe er en arbejdsdag fra kl. ${String(hp.akse[0] / 60).padStart(2, '0')} til ${hp.akse[1] / 60}.</span><span class="kun-e">De røde rammer er tid, der bliver fri: <b>${tU(hr.frigjort)} timer om ugen</b>. Det er ${pct(hr.frigjort, hr.basisMin)} % af mødetiden.</span></p>
+      <p class="hero-fod"><span class="kun-f">Konstrueret eksempel: administrerende direktør i en medicovirksomhed. Hver stribe er en arbejdsdag fra kl. ${String(hp.akse[0] / 60).padStart(2, '0')} til ${hp.akse[1] / 60}.</span><span class="kun-e">De røde rammer er tid, der bliver fri: <b>${tal(prUge(hr.frigjort))} timer om ugen</b>. Det er ${pct(hr.frigjort, hr.basisMin)} % af mødetiden.</span></p>
     </div>
 
     <h2 class="mellem">Sådan virker det</h2>
@@ -1556,16 +1593,16 @@ function vKort() {
   const valg = PROFILER.map(p => [p.id, p.rolle]).concat(egenKlar ? [['egen', 'Din egen']] : [])
     .map(x => `<button data-a="kort-p" data-p="${x[0]}" data-fk="kp-${x[0]}" aria-pressed="${P.id === x[0]}">${esc(x[1])}</button>`).join('');
   const greb = M.grupper.filter(g => R.grupper[g.id].spar > 0).sort((a, b) => R.grupper[b.id].spar - R.grupper[a.id].spar).slice(0, 3);
-  const timepris = S.oek.loen / (u * S.oek.uger), friAar = prUge(R.frigjort) * S.oek.uger;
+  const timepris = S.oek.loen / (u * S.oek.uger), friAar = prUge(R.frigjort, R.uger) * S.oek.uger;
   return `<section class="kort">
     <p class="step-kicker">Den korte udgave <b>· to minutter</b></p>
     <h1>Én kalender. <em>Fem billeder.</em></h1>
     <div class="opt" role="group" aria-label="Vælg direktør">${valg}</div>
     <p class="kort-hvem">${esc(P.hvem)}${P.egen ? '' : ' <span class="demo">Konstrueret</span>'}</p>
 
-    <article class="kp"><p class="kp-n">1 · To måneder</p>
+    <article class="kp"><p class="kp-n">1 · ${stor(periodeOrd())}</p>
       <h2><b>${tU(R.basisMin)}</b>mødetimer om ugen.</h2>
-      <p class="kp-u">Møderne fyldte ${pct(prUge(R.basisMin), u)} % af arbejdsugen. Til alt det andet var der ${tal(R.fokusFoer / UGER)} sammenhængende blokke à 90 minutter om ugen.</p>
+      <p class="kp-u">Møderne fyldte ${pct(prUge(R.basisMin, R.uger), u)} % af arbejdsugen. Til alt det andet var der ${tal(R.fokusFoer / R.uger)} sammenhængende blokke à 90 minutter om ugen.</p>
       <div class="card">${aftryk('foer')}</div></article>
 
     <article class="kp"><p class="kp-n">2 · Det, tiden viser</p>
@@ -1612,7 +1649,7 @@ function vProfiler() {
     <div class="firma"><p class="firma-h"><b>Din egen</b>En tom profil, du selv udfylder</p>
       <div class="profiler"><article class="card profil egen-kort${S.p === 'egen' ? ' valgt' : ''}">
         <h3>${n ? 'Fortsæt, hvor du slap' : 'Læg din egen kalender ind'}</h3>
-        <p class="mo">${n ? n + (n === 1 ? ' møde' : ' møder') + ' er lagt ind. ' : ''}Din rolle, dine bidrag og dine møder fra de sidste to måneder. Du kan hente en typisk mødestruktur for din rolle og rette den til. Det, du skriver, bliver i denne browser.</p>
+        <p class="mo">${n ? n + (n === 1 ? ' møde' : ' møder') + ' er lagt ind. ' : ''}Din rolle, dine bidrag og dine møder fra de sidste måneder. ${UDSKRIFT ? 'Hent møderne fra en kalenderfil, tast dem ind' : 'Tast møderne ind'}, eller begynd med en typisk mødestruktur for din rolle. Det hele bliver i denne browser.</p>
         <div class="row"><button class="btn btn-red btn-sm" data-a="profil" data-p="egen" data-t="${n ? 2 : 1}">${n ? 'Fortsæt' : 'Begynd'}</button>${n ? '<button class="btn btn-ghost btn-sm" data-a="profil" data-p="egen" data-t="5">Se analysen</button>' : ''}</div>
       </article></div></div>
     <h2 class="mellem">Fem trin fra mandat til tid</h2>
@@ -1625,7 +1662,7 @@ function vProfiler() {
     </ol>
     <h2 class="mellem">Materialer</h2>
     <div class="mat">${MATERIALER.map(m => `<button data-a="side" data-s="${m[0]}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join('')}</div>
-    <p class="note">I den færdige udgave indlæser direktøren sin egen kalender som fil. Den behandles kun i browseren, og intet sendes nogen steder. Prototypen bruger konstruerede kalendere og en tom profil til indtastning.</p>
+    <p class="note">${UDSKRIFT ? 'De seks kalendere er konstruerede. I din egen profil kan du hente møderne fra en kalenderfil. Den læses kun i browseren, og intet sendes nogen steder.' : 'De seks kalendere er konstruerede. Import af egen kalenderfil findes i udgaven på friisnaes.github.io/mere-tid, hvor filen kun læses i browseren.'}</p>
     <div class="row"><button class="btn btn-ghost btn-sm" data-a="side" data-s="kort">Den korte udgave</button><button class="btn btn-ghost btn-sm" data-a="trin" data-t="0">Forside</button></div>
   </section>`;
 }
@@ -1669,46 +1706,51 @@ function egenEditor() {
   const f = S.form, e = S.egen, ret = f.id !== null;
   const chip = (felt, v, tekst) => `<button data-a="form" data-f="${felt}" data-v="${v}" data-fk="f-${felt}-${v}" aria-pressed="${String(f[felt]) === String(v)}">${esc(tekst)}</button>`;
   const var2 = VARIGHEDER.includes(f.min) ? VARIGHEDER : VARIGHEDER.concat(f.min).sort((a, b) => a - b);
+  const tidsfelter = f.occ
+    ? `<p class="imp-n" style="margin-top:16px">Hentet fra kalenderen: ${f.occ.length} gange, ${varighed(f.min)}${f.f === 'x' ? ' i snit' : ''}. Hyppighed og varighed følger kalenderen.</p>`
+    : `<fieldset><legend>Hvor ofte</legend><div class="opt">${Object.keys(FREKVENS).map(k => chip('f', k, FREKVENS[k])).join('')}</div></fieldset>
+      ${f.f === 'x' ? `<div class="tal"><div><label class="felt" for="f-ant">Antal på ${periodeOrd()}</label><input type="number" id="f-ant" data-in="form" data-k="ant" min="1" max="60" value="${f.ant}"></div></div>` : ''}
+      <fieldset><legend>Varighed${f.f === 'x' ? ', i gennemsnit' : ''}</legend><div class="opt">${var2.map(m => chip('min', m, varighed(m))).join('')}</div></fieldset>`;
   const skabelon = `<div class="card ed-start"><p class="maerke">Hurtig start</p>
       <p>Hent en typisk mødestruktur for din rolle, og ret den til. Møderne kommer uden vurderinger, så sorteringen er din egen.</p>
       <div class="opt">${PROFILER.map(p => `<button data-a="egen-skabelon" data-p="${p.id}">${p.rolle}<small> · ${esc(VIRKSOMHEDER[p.firma].navn.toLowerCase())}</small></button>`).join('')}</div></div>`;
-  const liste = e.moeder.map(m => `<li><div><b>${esc(m.t)}</b><span>${esc(KONTEKST[m.k])} · ${m.f === 'x' ? m.ant + ' enkeltstående' : FREKVENS[m.f]} · ${varighed(m.min)} · ${m.n} deltagere · ${m.ind === 'mig' ? 'du indkalder' : 'andre indkalder'}</span></div>
+  const liste = e.moeder.map(m => `<li><div><b>${esc(m.t)}</b><span>${esc(KONTEKST[m.k])} · ${m.occ ? m.occ.length + ' gange' : m.f === 'x' ? m.ant + ' enkeltstående' : FREKVENS[m.f]} · ${varighed(m.min)}${m.occ && m.f === 'x' ? ' i snit' : ''} · ${m.n} deltagere · ${m.ind === 'mig' ? 'du indkalder' : 'andre indkalder'}${m.d0 ? ' · ikke et møde' : ''}</span></div>
       <div class="ed-k"><button class="link" data-a="egen-ret" data-id="${m.id}" data-fk="ret-${m.id}">Ret</button><button class="link" data-a="egen-fjern" data-id="${m.id}" data-fk="fj-${m.id}">${S.fjern === m.id ? 'Tryk igen for at fjerne' : 'Fjern'}</button></div></li>`).join('');
-  return `${e.moeder.length ? '' : skabelon}
+  return `${impKort()}${e.moeder.length ? '' : skabelon}
     <div class="card ed" id="ed">
       <p class="maerke">${ret ? 'Ret mødet' : 'Tilføj et møde'}</p>
       <div style="margin-top:10px"><label class="felt" for="f-t">Mødets navn</label><input type="text" id="f-t" data-in="form" data-k="t" value="${esc(f.t)}" maxlength="80" autocomplete="off" placeholder="F.eks. Direktionsmøde"></div>
       ${S.formFejl ? `<p class="fejl" role="alert">${esc(S.formFejl)}</p>` : ''}
       <fieldset><legend>Mødetype</legend><div class="opt">${KONTEKST_ORDEN.map(k => chip('k', k, KONTEKST[k])).join('')}</div></fieldset>
-      <fieldset><legend>Hvor ofte</legend><div class="opt">${Object.keys(FREKVENS).map(k => chip('f', k, FREKVENS[k])).join('')}</div></fieldset>
-      ${f.f === 'x' ? `<div class="tal"><div><label class="felt" for="f-ant">Antal på to måneder</label><input type="number" id="f-ant" data-in="form" data-k="ant" min="1" max="60" value="${f.ant}"></div></div>` : ''}
-      <fieldset><legend>Varighed${f.f === 'x' ? ', i gennemsnit' : ''}</legend><div class="opt">${var2.map(m => chip('min', m, varighed(m))).join('')}</div></fieldset>
+      ${tidsfelter}
       <div class="tal"><div><label class="felt" for="f-n">Deltagere, dig selv medregnet</label><input type="number" id="f-n" data-in="form" data-k="n" min="1" max="500" value="${f.n}"></div></div>
       <fieldset><legend>Hvem indkalder</legend><div class="opt">${chip('ind', 'mig', 'Du selv')}${chip('ind', 'andre', 'Andre')}</div></fieldset>
       <div class="row"><button class="btn btn-red btn-sm" data-a="egen-gem" data-fk="egen-gem">${ret ? 'Gem ændringen' : 'Tilføj mødet'}</button>${ret ? '<button class="btn btn-ghost btn-sm" data-a="egen-fortryd">Fortryd</button>' : ''}</div>
     </div>
-    ${e.moeder.length ? `<h2 class="mellem">Dine møder</h2><p class="under">${e.moeder.length} møder og grupper · ${tU(R.basisMin)} mødetimer om ugen. Enkeltstående møder er samlet i grupper. Rejse og private aftaler lægges ikke ind.</p><ul class="ed-liste">${liste}</ul>` : ''}`;
+    ${e.moeder.length ? `<h2 class="mellem" id="dine">Dine møder</h2><p class="under">${e.moeder.length} møder og grupper · ${tU(R.basisMin)} mødetimer om ugen. Enkeltstående møder er samlet i grupper. ${e.periode ? 'Mødetypen er et gæt. Tryk Ret, hvis den er forkert.' : 'Rejse og private aftaler lægges ikke ind.'}</p><ul class="ed-liste">${liste}</ul>` : ''}`;
 }
 function vTidssporet() {
   const egen = !!P.egen, tom = !M.grupper.length;
   const typer = KONTEKST_ORDEN.map(k => ({ k, navn: kontekstNavn(P, k), foer: R.kontekst[k].foer })).filter(x => x.foer > 0).sort((a, b) => b.foer - a.foer)
     .map(x => ({ navn: x.navn, foer: x.foer, tekst: `${tU(x.foer)} t <small>${pct(x.foer, R.basisMin)} %</small>`, tip: tU(x.foer) + ' timer om ugen' }));
   const dyre = M.grupper.filter(g => V[g.id].d !== 'nej').map(g => ({ g, dm: R.grupper[g.id].deltMin })).sort((a, b) => b.dm - a.dm).slice(0, 5)
-    .map(x => ({ navn: x.g.t, under: `${x.g.n} deltagere · ${varighed(x.g.basisMin)} · ${x.g.occ.length} gange`, foer: x.dm, tekst: `${tal(x.dm / 60, 0)} <small>deltagertimer</small>`, tip: tal(x.dm / 60, 0) + ' deltagertimer på to måneder' }));
+    .map(x => ({ navn: x.g.t, under: `${x.g.n} deltagere · ${varighed(x.g.basisMin)} · ${x.g.occ.length} gange`, foer: x.dm, tekst: `${tal(x.dm / 60, 0)} <small>deltagertimer</small>`, tip: tal(x.dm / 60, 0) + ' deltagertimer på ' + periodeOrd() }));
   const hoved = egen
-    ? `<h1>To måneder. <em>Læg dem ind.</em></h1>
+    ? P.ugeNr ? `<h1>${stor(periodeOrd())}. <em>Sådan gik tiden.</em></h1>
+       <p class="hint">Uge ${P.ugeNr[0]} til ${P.ugeNr[P.ugeNr.length - 1]}, hentet fra ${esc(P.kildefil || 'din kalender')}. ${R.uger * 5} arbejdsdage. Mødetypen er et gæt. Ret den under "Dine møder".</p>`
+    : `<h1>To måneder. <em>Læg dem ind.</em></h1>
        <p class="hint">Tag de sidste to måneder i kalenderen. Faste møder først, ét ad gangen. Enkeltstående møder samles i grupper, for eksempel "kundemøder, 12 stk.". Beslutningen om en gruppe bliver en regel for de næste.</p>`
     : `<h1>To måneder. <em>Sådan gik tiden.</em></h1>
        <p class="hint">Uge ${UGE0}–${UGE0 + UGER - 1}, 19. oktober til 18. december 2026. 45 arbejdsdage. <span class="demo">Demodata</span></p>`;
   const analyse = tom ? '' : `
     <dl class="tal">
       <div><dt>Mødetimer om ugen</dt><dd>${tU(R.basisMin)}</dd></div>
-      <div><dt>Møder om ugen</dt><dd>${tal(R.antal / UGER, 0)}</dd></div>
-      <div><dt>Booket andel af arbejdsugen</dt><dd>${pct(prUge(R.basisMin), arbejdsuge())} <small>%</small></dd></div>
-      <div><dt>Blokke à 90 minutter om ugen</dt><dd>${tal(R.fokusFoer / UGER)}</dd></div>
+      <div><dt>Møder om ugen</dt><dd>${tal(R.antal / R.uger, 0)}</dd></div>
+      <div><dt>Booket andel af arbejdsugen</dt><dd>${pct(prUge(R.basisMin, R.uger), arbejdsuge())} <small>%</small></dd></div>
+      <div><dt>Blokke à 90 minutter om ugen</dt><dd>${tal(R.fokusFoer / R.uger)}</dd></div>
     </dl>
     <h2 class="mellem">Kalenderaftrykket</h2>
-    <p class="under">${egen ? 'Aftrykket er skematisk: møderne er lagt ind efter hyppighed, ikke efter deres rigtige klokkeslæt. Mængden er rigtig. Placeringen er et bud.' : 'Hver stribe er en arbejdsdag. Faste møder står som lodrette søjler, fordi de ligger samme sted hver uge. Hold fingeren på en blok for at se mødet.'}</p>
+    <p class="under">${egen && P.ugeNr ? 'Aftrykket viser dine egne uger, som de stod i kalenderen. Hold fingeren på en blok for at se mødet.' : egen ? 'Aftrykket er skematisk: møderne er lagt ind efter hyppighed, ikke efter deres rigtige klokkeslæt. Mængden er rigtig. Placeringen er et bud.' : 'Hver stribe er en arbejdsdag. Faste møder står som lodrette søjler, fordi de ligger samme sted hver uge. Hold fingeren på en blok for at se mødet.'}</p>
     <div class="card">${aftryk('foer')}</div>
     <h2 class="mellem">Mødetyperne</h2>
     <p class="under">Timer om ugen og andel af mødetiden.</p>
@@ -1720,7 +1762,7 @@ function vTidssporet() {
       <div><dt>Møder, andre indkalder</dt><dd>${pct(R.andresMin, R.basisMin)} <small>%</small></dd></div>
     </dl>
     <h2 class="mellem">De fem dyreste møder</h2>
-    <p class="under">Deltagertimer på to måneder: varighed gange deltagere gange antal.</p>
+    <p class="under">Deltagertimer på ${periodeOrd()}: varighed gange deltagere gange antal.</p>
     ${raekker(dyre)}
     <p class="sk-note" style="margin-top:22px">Et møde er ikke dyrt, fordi det varer en time. Det er dyrt, fordi det ganger en time med alle de mennesker, der sidder i det.</p>
     <p class="note">Kalenderen er et ufuldstændigt datasæt. Mails, forberedelse, samtaler på gangen og arbejdet om aftenen står her ikke. Til sammenligning fyldte møder 72 % af arbejdstiden hos de 27 topchefer i Porter og Nohrias tidsstudie. Det er en beskrivelse, ikke en norm.</p>`;
@@ -1778,7 +1820,7 @@ function moenster() {
     if (!R.kontekst[k].foer) continue;
     rk += `<div class="rd">${esc(kontekstNavn(P, k)).replace('Medarbejderfora', 'Medarbejder&shy;fora').replace('Repræsentation', 'Repræsen&shy;tation').replace('styregrupper', 'styre&shy;grupper').replace('samarbejdspartnere', 'samarbejds&shy;partnere')}</div>`;
     for (const r of ROLLE_ORDEN) {
-      const m = R.matrix[k][r].foer, t = prUge(m);
+      const m = R.matrix[k][r].foer, t = prUge(m, R.uger);
       const trin = !m ? 0 : Math.min(5, Math.max(1, Math.ceil(m / maks * 5)));
       rk += `<div class="c${trin ? ' v' + trin : ''}" data-tip="${esc(kontekstNavn(P, k) + ' · ' + ROLLER[r] + ' · ' + tal(t) + ' timer om ugen')}">${m && t >= 0.05 ? tal(t) : ''}</div>`;
     }
@@ -1909,7 +1951,7 @@ function reglerListe(aendrede) {
 function vGenopretningen() {
   if (!M.grupper.length) return ingenMoeder();
   const u = arbejdsuge(), efterMin = R.basisMin - R.frigjort;
-  const timepris = S.oek.loen / (u * S.oek.uger), friAar = prUge(R.frigjort) * S.oek.uger;
+  const timepris = S.oek.loen / (u * S.oek.uger), friAar = prUge(R.frigjort, R.uger) * S.oek.uger;
   const aendrede = M.grupper.filter(g => R.grupper[g.id].spar > 0).sort((a, b) => R.grupper[b.id].spar - R.grupper[a.id].spar);
   // Måleren
   const skala = Math.max(50, Math.ceil((pct(R.frigjort, R.basisMin) + 6) / 10) * 10);
@@ -1938,7 +1980,7 @@ function vGenopretningen() {
   const F = S.fire[P.id] || P.fire;
   const fire = [['beskyt', 'Én ting at beskytte'], ['reducer', 'Én ting at reducere'], ['flyt', 'Én ting at flytte'], ['tagop', 'Én forventning at tage op']]
     .map(x => `<div><label class="felt" for="fire-${x[0]}">${x[1]}</label><textarea id="fire-${x[0]}" data-in="fire" data-k="${x[0]}">${esc(F[x[0]])}</textarea></div>`).join('');
-  const frie = prUge(R.sikret + R.regel);
+  const frie = prUge(R.sikret + R.regel, R.uger);
   let mindst = kerneIdx()[0]; for (const i of kerneIdx()) if (R.kerne[i].foer < R.kerne[mindst].foer) mindst = i;
   const buffer = Math.round(frie * 0.4 * 2) / 2, blokke = Math.max(1, Math.floor(frie * 0.35 / 1.5)), rest = Math.max(0, frie - buffer - blokke * 1.5);
   BESKEDER = beskeder(aendrede);
@@ -1953,8 +1995,8 @@ function vGenopretningen() {
       ${maal}
       <dl class="tal" style="margin-top:26px">
         <div><dt>Mødetimer om ugen</dt><dd>${tU(R.basisMin)} <i>→</i> ${tU(efterMin)}</dd></div>
-        <div><dt>Booket andel af arbejdsugen</dt><dd>${pct(prUge(R.basisMin), u)} <i>→</i> ${pct(prUge(efterMin), u)} <small>%</small></dd></div>
-        <div><dt>Blokke à 90 minutter om ugen</dt><dd>${tal(R.fokusFoer / UGER)} <i>→</i> ${tal(R.fokusEfter / UGER)}</dd></div>
+        <div><dt>Booket andel af arbejdsugen</dt><dd>${pct(prUge(R.basisMin, R.uger), u)} <i>→</i> ${pct(prUge(efterMin, R.uger), u)} <small>%</small></dd></div>
+        <div><dt>Blokke à 90 minutter om ugen</dt><dd>${tal(R.fokusFoer / R.uger)} <i>→</i> ${tal(R.fokusEfter / R.uger)}</dd></div>
         <div><dt>De andres deltagertimer om ugen</dt><dd>${tU(R.org)} <small>frigjort</small></dd></div>
       </dl>
 
@@ -2013,7 +2055,7 @@ function vGenopretningen() {
 
       <h3 id="kilder">Metode og kilder</h3>
       <ul class="kilder">
-        <li>Perioden er uge ${UGE0}–${UGE0 + UGER - 1}, 2026. Timer om ugen er samlet mødetid delt med ni uger. Rejse og privat tæller ikke med.</li>
+        <li>${periodeLinje()}. Timer om ugen er samlet mødetid delt med ${R.uger === 9 ? 'ni' : R.uger} uger. Rejse og privat tæller ikke med.</li>
         <li>Booket andel er mødetimer delt med den arbejdsuge, du selv har angivet (${u} timer).</li>
         <li>Blokke à 90 minutter tælles mellem kl. 8 og 17.</li>
         <li>En skriftlig orientering er regnet til ${LAESETID} minutters læsetid pr. gang.</li>
@@ -2031,12 +2073,12 @@ function vGenopretningen() {
         <li>Mankins, M., Brahm, C. &amp; Caimi, G. (2014). Your Scarcest Resource. Harvard Business Review. Ét ledelsesmødes skygge i organisationen.</li>
       </ul>
     </div>
-    <div class="row"><button class="btn btn-ghost" data-a="trin" data-t="4">Tilbage</button>${UDSKRIFT ? '<button class="btn btn-ghost" data-a="print">Udskriv eller gem som PDF</button>' : ''}<button class="btn btn-ghost" data-a="kopi" data-i="alt" data-fk="kopialt">Kopiér beretningen</button><button class="btn btn-ghost" data-a="side" data-s="oekonomi">Økonomien</button><button class="btn btn-ghost" data-a="side" data-s="kort">Den korte udgave</button><button class="btn btn-ghost" data-a="side" data-s="profiler">Skift profil</button></div>
+    <div class="row"><button class="btn btn-ghost" data-a="trin" data-t="4">Tilbage</button><button class="btn btn-red" data-a="side" data-s="plan">Videre: Ud i livet</button>${UDSKRIFT ? '<button class="btn btn-ghost" data-a="print">Udskriv eller gem som PDF</button>' : ''}<button class="btn btn-ghost" data-a="kopi" data-i="alt" data-fk="kopialt">Kopiér beretningen</button><button class="btn btn-ghost" data-a="side" data-s="oekonomi">Økonomien</button><button class="btn btn-ghost" data-a="side" data-s="kort">Den korte udgave</button><button class="btn btn-ghost" data-a="side" data-s="profiler">Skift profil</button></div>
   </section>`;
 }
 function beretning() {
   const aendrede = M.grupper.filter(g => R.grupper[g.id].spar > 0).sort((a, b) => R.grupper[b.id].spar - R.grupper[a.id].spar);
-  return `TIDSSPORET · ${pTitel(P)}\nUge ${UGE0}–${UGE0 + UGER - 1}, 2026\n\nMødetimer om ugen: ${tU(R.basisMin)} bliver til ${tU(R.basisMin - R.frigjort)}\nFrigjort: ${tU(R.frigjort)} timer om ugen (${pct(R.frigjort, R.basisMin)} % af mødetiden)\n  Faste møder ændret: ${tU(R.sikret)} t · Regler: ${tU(R.regel)} t · Afprøves: ${tU(R.test)} t\nBlokke à 90 minutter om ugen: ${tal(R.fokusFoer / UGER)} bliver til ${tal(R.fokusEfter / UGER)}\n\nÆNDRINGER\n` +
+  return `TIDSSPORET · ${pTitel(P)}\n${stor(periodeLinje().replace('Perioden er ', ''))}\n\nMødetimer om ugen: ${tU(R.basisMin)} bliver til ${tU(R.basisMin - R.frigjort)}\nFrigjort: ${tU(R.frigjort)} timer om ugen (${pct(R.frigjort, R.basisMin)} % af mødetiden)\n  Faste møder ændret: ${tU(R.sikret)} t · Regler: ${tU(R.regel)} t · Afprøves: ${tU(R.test)} t\nBlokke à 90 minutter om ugen: ${tal(R.fokusFoer / R.uger)} bliver til ${tal(R.fokusEfter / R.uger)}\n\nÆNDRINGER\n` +
     aendrede.map(g => `- ${g.t}: ${handlingTekst(g, V[g.id])} (${tU(R.grupper[g.id].spar)} t om ugen)`).join('\n') +
     `\n\nREGLER\n` + reglerListe(aendrede).map((r, i) => `${i + 1}. ${r}`).join('\n') + `\n\nTid er evidens for adfærd. Ikke bevis for kvalitet.`;
 }
@@ -2051,7 +2093,8 @@ function menuHtml() {
       <button data-a="trin" data-t="0"${!S.side && S.trin === 0 ? ' aria-current="page"' : ''}>Forside</button>
       <button data-a="side" data-s="kort"${S.side === 'kort' ? ' aria-current="page"' : ''}>Den korte udgave<small>Én kalender, fem billeder. To minutter.</small></button>
       <button data-a="side" data-s="profiler"${S.side === 'profiler' ? ' aria-current="page"' : ''}>Den dybe udgave<small>Seks direktører i finans, medico og tech. Og din egen.</small></button>
-      <button data-a="trin" data-t="5">${esc(pTitel(P))}<small>Den valgte profil: analysen af to måneder</small></button>
+      <button data-a="trin" data-t="5">${esc(pTitel(P))}<small>Den valgte profil: analysen af ${periodeOrd()}</small></button>
+      <button data-a="side" data-s="plan"${S.side === 'plan' ? ' aria-current="page"' : ''}>Ud i livet<small>Planen for de første 90 dage</small></button>
       ${P.egen ? '' : `<button data-a="profil" data-p="egen" data-t="${n ? 2 : 1}">Din egen profil<small>${n ? n + ' møder lagt ind' : 'Tom. Du udfylder den selv.'}</small></button>`}
     </div>
     <h2>Materialer</h2>
@@ -2113,7 +2156,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-a]');
   if (!el) return;
   const a = el.dataset.a, fk = el.dataset.fk, g = el.dataset.g && M.grupper.find(x => x.id === el.dataset.g), v = g && V[g.id];
-  if (a !== 'egen-fjern' && a !== 'egen-ryd') S.fjern = null;
+  if (a !== 'egen-fjern' && a !== 'egen-ryd' && a !== 'imp-brug') S.fjern = null;
   if (a === 'menu') return aabnMenu();
   if (a === 'luk') return lukMenu(true);
   if (a === 'trin') { lukMenu(); return gaaTil(Number(el.dataset.t)); }
@@ -2154,6 +2197,7 @@ document.addEventListener('click', e => {
   if (a === 'kilder') { gaaTil(5, true); const k = $('#kilder'); if (k) k.scrollIntoView({ block: 'start' }); return; }
 
   /* Den tomme profil */
+  if (a.startsWith('imp-')) return impKlik(a, el, fk);
   if (a === 'egen-rolle') { S.egen.rolle = el.dataset.v; aendretEgen(); return vis(fk); }
   if (a === 'form') { const f = el.dataset.f; S.form[f] = f === 'min' ? Number(el.dataset.v) : el.dataset.v; return vis(fk); }
   if (a === 'egen-gem') {
@@ -2161,7 +2205,7 @@ document.addEventListener('click', e => {
     if (!t) { S.formFejl = 'Giv mødet et navn.'; vis(); const felt = $('#f-t'); if (felt) felt.focus(); return; }
     const m = { t: t.slice(0, 80), k: f.k, f: f.f, ant: Math.round(mellem(f.ant, 1, 60, 4)), min: mellem(f.min, 5, 600, 60), n: Math.round(mellem(f.n, 1, 500, 5)), ind: f.ind };
     const gl = f.id !== null && S.egen.moeder.find(x => x.id === f.id);
-    if (gl) Object.assign(gl, m);
+    if (gl) Object.assign(gl, gl.occ ? { t: m.t, k: m.k, n: m.n, ind: m.ind } : m);
     else if (S.egen.moeder.length < 150) S.egen.moeder.push(Object.assign({ id: S.egen.n++ }, m));
     S.form = Object.assign(nyForm(), { k: f.k, ind: f.ind }); S.formFejl = null;
     aendretEgen();
@@ -2179,6 +2223,7 @@ document.addEventListener('click', e => {
     if (S.fjern !== id) { S.fjern = id; return vis(fk); }
     S.egen.moeder = S.egen.moeder.filter(x => x.id !== id);
     if (S.valg.egen) delete S.valg.egen['egen-' + id];
+    if (!S.egen.moeder.length) delete S.egen.periode;
     if (S.form.id === id) S.form = nyForm();
     S.fjern = null; S.i = 0; aendretEgen();
     return vis();
@@ -2191,6 +2236,7 @@ document.addEventListener('click', e => {
       min: x.f === 'x' ? Math.round(x.min.reduce((s, y) => s + y, 0) / x.min.length / 15) * 15 : x.min
     }));
     if (!S.egen.rolle) S.egen.rolle = p.rolle;
+    delete S.egen.periode;
     delete S.valg.egen; S.i = 0; aendretEgen();
     return vis();
   }
@@ -2205,7 +2251,7 @@ document.addEventListener('click', e => {
   if (a === 'oek') { const f = el.dataset.f; S.oek[f] = f === 'pax' ? Number(el.dataset.v) : el.dataset.v; return vis(fk); }
   if (a === 'oek-fra') {
     const id = el.dataset.p, { r } = resultatFor(id), p = profil(id);
-    Object.assign(S.oek, { mode: 'ind', fra: id, uge: Number(S.uge[id]) || p.arbejdsuge, moede: mellem(Math.round(prUge(r.basisMin) * 2) / 2, 5, 50, 30), x: mellem(pct(r.frigjort, r.basisMin), 5, 60, 35) });
+    Object.assign(S.oek, { mode: 'ind', fra: id, uge: Number(S.uge[id]) || p.arbejdsuge, moede: mellem(Math.round(prUge(r.basisMin, r.uger) * 2) / 2, 5, 50, 30), x: mellem(pct(r.frigjort, r.basisMin), 5, 60, 35) });
     return S.side === 'oekonomi' ? vis(fk) : gaaSide('oekonomi');
   }
   if (a === 'oek-nulstil') { S.oek = Object.assign({}, OEK_STD); return vis(fk); }
@@ -2281,13 +2327,24 @@ function rens() {
   ny.virksomhed = String(e.virksomhed || '').slice(0, 60);
   ny.kerne = [0, 1, 2, 3].map(i => String((Array.isArray(e.kerne) && e.kerne[i]) || '').slice(0, 70));
   ny.arbejdsuge = mellem(e.arbejdsuge, 30, 90, 50);
+  // Perioden fra en hentet kalenderfil: antal uger, ugenumre og mandagenes datoer.
+  const per = e.periode && typeof e.periode === 'object' ? e.periode : null, ug = per ? Math.round(mellem(per.uger, 4, 17, 9)) : 9;
+  if (per && Array.isArray(per.ugeNr) && per.ugeNr.length === ug && Array.isArray(per.mandage) && per.mandage.length === ug && per.mandage.every(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))
+    ny.periode = { uger: ug, ugeNr: per.ugeNr.map(x => Math.round(mellem(x, 1, 53, 1))), mandage: per.mandage.slice(), kilde: String(per.kilde || '').slice(0, 60),
+      sprunget: Array.isArray(per.sprunget) ? per.sprunget.slice(0, 20).map(x => Math.round(mellem(x, 1, 53, 1))) : [] };
   let n = 1;
   for (const m of Array.isArray(e.moeder) ? e.moeder.slice(0, 150) : []) {
     if (!m || !String(m.t || '').trim()) continue;
-    ny.moeder.push({
+    const rec = {
       id: n++, glId: m.id, t: String(m.t).slice(0, 80), k: KONTEKST[m.k] ? m.k : 'drift', f: FREKVENS[m.f] ? m.f : 'u',
       ant: Math.round(mellem(m.ant, 1, 60, 4)), min: mellem(m.min, 5, 600, 60), n: Math.round(mellem(m.n, 1, 500, 5)), ind: m.ind === 'mig' ? 'mig' : 'andre'
-    });
+    };
+    if (ny.periode && Array.isArray(m.occ)) {
+      const occ = m.occ.slice(0, 600).filter(o => Array.isArray(o) && o.length >= 3).map(o => { const x = [Math.round(mellem(o[0], 0, ug * 5 - 1, 0)), Math.round(mellem(o[1], 0, 1435, 540)), Math.round(mellem(o[2], 5, 900, 60))]; if (o[3]) x.push(String(o[3]).slice(0, 80)); return x; });
+      if (occ.length) rec.occ = occ;
+    }
+    if (m.d0 === 'nej') rec.d0 = 'nej';
+    ny.moeder.push(rec);
   }
   // Sorteringen følger med, når møderne får nye numre.
   const gl = S.valg.egen && typeof S.valg.egen === 'object' ? S.valg.egen : null, v = {};
@@ -2384,7 +2441,7 @@ function vOekonomi() {
   }).join('');
   const seks = PROFILER.map(p => {
     const { r } = resultatFor(p.id), fa = prUge(r.frigjort) * std.uger, tp = std.loen / (p.arbejdsuge * std.uger);
-    return `<tr><th scope="row">${p.rolle}<small>${esc(VIRKSOMHEDER[p.firma].navn)}</small></th><td>${tU(r.basisMin)}</td><td>${pct(r.frigjort, r.basisMin)} %</td><td>${heltal(fa)}</td><td>${krKort(fa * tp)}</td></tr>`;
+    return `<tr><th scope="row">${p.rolle}<small>${esc(VIRKSOMHEDER[p.firma].navn)}</small></th><td>${tal(prUge(r.basisMin))}</td><td>${pct(r.frigjort, r.basisMin)} %</td><td>${heltal(fa)}</td><td>${krKort(fa * tp)}</td></tr>`;
   }).join('');
   const a0 = oekonomi(std);
   return `<section>
@@ -2497,7 +2554,7 @@ function vOnepager() {
         <div><h4>De fire bunker</h4>
           <ul class="pk"><li><b>Skal.</b> Din rolle kan ikke udfyldes af en anden.</li><li><b>Måske.</b> Tvivlen bliver til et forsøg på fire uger.</li><li><b>Behøver ikke.</b> Mødet kan have værdi. Din tilstedeværelse har det ikke.</li><li><b>Ikke et møde.</b> Rejse og private aftaler.</li></ul></div>
         <div><h4>Det får du</h4>
-          <ul class="pk"><li>Et kalenderaftryk før og efter</li><li>Din rolle i hver mødetype</li><li>Forslag pr. mødetype</li><li>Regler til assistenten</li><li>Beskeder, der er klar til at sende</li><li>Økonomien i den frigjorte tid</li></ul></div>
+          <ul class="pk"><li>Et kalenderaftryk før og efter</li><li>Din rolle i hver mødetype</li><li>Forslag pr. mødetype</li><li>Regler til assistenten</li><li>Beskeder, der er klar til at sende</li><li>En plan for de første 90 dage</li><li>Økonomien i den frigjorte tid</li></ul></div>
       </div>
       <h4>Tre spilleregler</h4>
       <ol class="pk">
@@ -2560,7 +2617,7 @@ const DEF = {
 };
 const defListe = (navne, def, orden) => '<ul class="pl">' + orden.map(k => `<li><b>${esc(typeof navne[k] === 'string' ? navne[k] : navne[k].navn)}</b><span>${esc(def[k])}</span></li>`).join('') + '</ul>';
 function vManual() {
-  const afsnit = ['Før du begynder', 'Trin 1: Rollekernen', 'Trin 2: Tidssporet', 'Trin 3: Misforholdet', 'Trin 4: Tyngdekraften', 'Trin 5: Genopretningen', 'Økonomien', 'Hele direktionen', 'Efter 90 dage', 'Det kan tallene ikke bruges til', 'Fortrolighed og data', 'Prototypens grænser'];
+  const afsnit = ['Før du begynder', 'Trin 1: Rollekernen', 'Trin 2: Tidssporet', 'Trin 3: Misforholdet', 'Trin 4: Tyngdekraften', 'Trin 5: Genopretningen', 'Økonomien', 'Hele direktionen', 'Ud i livet: de første 90 dage', 'Det kan tallene ikke bruges til', 'Fortrolighed og data', 'Prototypens grænser'];
   const h = i => `<h3 id="m-${i}">${afsnit[i]}</h3>`;
   return `<section>
     <p class="step-kicker">Materialer <b>· manual</b></p>
@@ -2593,6 +2650,17 @@ function vManual() {
       <p><b>De fem dyreste møder</b> er regnet i deltagertimer: varighed gange deltagere gange antal. Det er ofte her, de andres tid ligger.</p>
       <h4>Mødetyperne</h4>
       ${defListe(KONTEKST, DEF.kontekst, KONTEKST_ORDEN)}
+      <h4 id="imp-hjaelp">Hent din egen kalender</h4>
+      <p>I den tomme profil kan du hente møderne fra en kalenderfil i stedet for at taste dem ind. ${UDSKRIFT ? '' : 'Det findes i udgaven på friisnaes.github.io/mere-tid. '}Filen læses kun i din browser. Den sendes ingen steder hen.</p>
+      <ul class="pk">
+        <li><b>Outlook, klassisk.</b> File, Open &amp; Export, Import/Export, Export to a file, Comma Separated Values. Vælg kalenderen og et datointerval på fire måneder. Eller File, Save Calendar for at få en .ics-fil. Tjek, at datointervallet dækker perioden, og at detaljerne er med.</li>
+        <li><b>Ny Outlook.</b> Har ingen eksport til CSV. Skift til klassisk Outlook, eller bed it om udtrækket.</li>
+        <li><b>Google Kalender.</b> På en computer, ikke i appen: Indstillinger, Importér og eksportér, Eksportér. Du får en .zip-fil, som kan vælges direkte.</li>
+        <li><b>Apple Kalender på Mac.</b> Markér kalenderen, og vælg Arkiv, Eksporter, Eksporter. Du får en .ics-fil.</li>
+      </ul>
+      <p>Vælg, om analysen skal dække to, tre eller fire måneder. Uger med under fem mødetimer kan springes over, så en ferie ikke trækker gennemsnittet ned. Gentagne møder bliver til serier, og møder med samme titel samles. Resten lægges i grupper af enkeltstående møder efter type.</p>
+      <p>Mødetypen er et gæt ud fra titel og deltagere. Ret den under "Dine møder". Ikke taget med: heldagsaftaler, weekender, aflyste og afslåede møder og tid, der er markeret som ledig. Aftaler uden andre deltagere lægges ind som "ikke et møde". Dobbeltbookinger tæller begge med.</p>
+      <p class="u">Vejledninger til eksporten: <a href="https://support.microsoft.com/en-us/outlook/export-an-outlook-calendar-to-google-calendar">Microsoft</a> · <a href="https://support.google.com/calendar/answer/37111">Google</a> · <a href="https://support.apple.com/guide/calendar/icl1023/mac">Apple</a>.</p>
 
       ${h(3)}
       <p>Hvert møde får fire svar. Størst tidsforbrug kommer først, så de første ti kort dækker det meste af tiden.</p>
@@ -2650,20 +2718,27 @@ function vManual() {
       </ol>
 
       ${h(8)}
-      <p>Gentag målingen efter 90 dage, og læg de to aftryk ved siden af hinanden. Spørg deltagerne i de møder, du forlod: Hvad ændrede sig? Hvad mangler I?</p>
+      <p>Genopretningen viser, hvad der kan ændres. Siden Ud i livet lægger det i rækkefølge. Den dannes af din sortering og kan udskrives.</p>
+      <ul class="pk">
+        <li><b>Uge 1–2: dine egne møder.</b> Det, du selv indkalder, kan du ændre med det samme. Sig hvorfor.</li>
+        <li><b>Uge 3–6: det, der kræver en aftale.</b> Overdragelser og ændringer i andres møder. Tal med den, der overtager eller ejer mødet, før kalenderen ændres.</li>
+        <li><b>Uge 7–12: det, der afprøves.</b> Bliv væk i fire til seks uger, og aftal, hvad der skal få dig tilbage.</li>
+      </ul>
+      <p>Samtalerne tages i rækkefølge: mandatet med den, du refererer til, direktionen samlet, dem, der overtager, dem, der mister noget, og til sidst assistenten.</p>
+      <p>Følg op tre gange. Efter 30 dage: Hvad kom tilbage i kalenderen? Efter 60 dage: Spørg deltagerne i de møder, du forlod: Hvad ændrede sig? Hvad mangler I? Efter 90 dage: Gentag målingen, og læg de to aftryk ved siden af hinanden.</p>
 
       ${h(9)}
       <ul class="pk"><li>At en fuld kalender er dårlig ledelse</li><li>At møder har lav værdi</li><li>At drift er mindre værd end strategi</li><li>At overdragelse altid er svaret</li><li>At kalenderen er hele sandheden</li><li>At brugt tid er lig med kvalitet</li></ul>
       <p class="sig">Tid er evidens for adfærd. Ikke bevis for kvalitet.</p>
 
       ${h(10)}
-      <p>Kalenderen tilhører den, der sorterer den. I prototypen gemmes den tomme profil kun i din egen browser. Intet sendes til en server, og ingen andre kan se det, du skriver. Sletter du browserens data, er profilen væk. I et forløb er sorteringen mellem dig og din coach. Arbejdsgiveren ser den ikke.</p>
+      <p>Kalenderen tilhører den, der sorterer den. I prototypen gemmes den tomme profil kun i din egen browser. Intet sendes til en server, og ingen andre kan se det, du skriver. Det gælder også en kalenderfil, du henter ind. Sletter du browserens data, er profilen væk. I et forløb er sorteringen mellem dig og din coach. Arbejdsgiveren ser den ikke.</p>
 
       ${h(11)}
       <ul class="pk">
         <li>De seks profiler er konstruerede. Ingen virkelige personer eller virksomheder.</li>
-        <li>I den tomme profil lægges møder ind efter hyppighed. Kalenderaftrykket er derfor skematisk.</li>
-        <li>Kalenderen kan endnu ikke indlæses som fil.</li>
+        <li>Taster du møderne ind, lægges de efter hyppighed, og kalenderaftrykket er skematisk. Henter du dem fra en kalenderfil, viser aftrykket dine egne uger.</li>
+        <li>${UDSKRIFT ? 'Importen læser .ics, Googles .zip og CSV fra klassisk Outlook. Den er afprøvet på konstruerede filer, ikke på en rigtig direktørkalender.' : 'Import af kalenderfil findes kun i udgaven på friisnaes.github.io/mere-tid.'}</li>
         <li>${UDSKRIFT ? 'Beretningen, beregnerens tal, manualen, one-pageren og de to pitch kan udskrives eller gemmes som PDF. Alt kan også kopieres som tekst.' : 'Beretningen kan kopieres som tekst. Udskrift kommer med den færdige udgave.'}</li>
       </ul>
     </div>
@@ -2716,6 +2791,7 @@ function vVirksomhed() {
         <li><b>Forarbejde.</b> Assistenterne trækker to måneders kalender for hver direktør.</li>
         <li><b>Individuel gennemgang.</b> 90 minutter pr. direktør. Sorteringen er fortrolig.</li>
         <li><b>Fælles session.</b> En formiddag om de fælles møder, mandaterne og reglerne.</li>
+        <li><b>Ud i livet.</b> Hver direktør får en plan for de første 90 dage: rækkefølge, samtaler og opfølgning.</li>
         <li><b>Genmåling.</b> Efter 90 dage lægges de to aftryk ved siden af hinanden.</li>
       </ol>
 
@@ -2765,6 +2841,7 @@ function vIndivid() {
         <li><b>En liste over møder, der kan ændres</b><span>Kortere, sjældnere, overdraget eller forladt. Med det, de andre mister, hvis du går.</span></li>
         <li><b>Regler til din assistent</b><span>Så kalenderen ikke er fyldt igen om tre måneder.</span></li>
         <li><b>Beskeder, der er klar til at sende</b><span>Til den, der overtager, og til dem, der mister dig i mødet.</span></li>
+        <li><b>En plan for de første 90 dage</b><span>Rækkefølgen, samtalerne og opfølgningen. Så ændringerne bliver til hverdag.</span></li>
         <li><b>Et tal</b><span>Timer om ugen, og hvad de svarer til om året.</span></li>
       </ul>
 
@@ -2817,6 +2894,562 @@ Thomas Friisnæs</pre></div>
 }
 
 const SIDE_VIS = { kort: vKort, profiler: vProfiler, oekonomi: vOekonomi, onepager: vOnepager, manual: vManual, virksomhed: vVirksomhed, individ: vIndivid };
+
+/* ---------- Ud i livet: planen for de første 90 dage ----------
+   Dannes af den valgte profils sortering. Genopretningen viser, hvad der kan ændres.
+   Her står rækkefølgen, samtalerne og opfølgningen. */
+const MODTRAEK = {
+  akut: 'Aftal, hvad der er akut nok til at bryde en blok. Resten venter til den næste faste plads i ugen.',
+  tilg: 'Giv adgangen en fast plads: en åben halv time to gange om ugen. Så behøver ingen booke et møde for at få fat i dig.',
+  eksp: 'Lad den, der har overtaget, komme til dig med spørgsmålet. Ikke dig til mødet med svaret.',
+  vane: 'Sæt udløbsdato på de faste møder. Det, ingen bestiller igen, bortfalder.',
+  arv: 'Overdrag ejerskabet skriftligt, og sig det højt på det næste møde.',
+  forv: 'Tag forventningen op med den, der har den. Den forsvinder ikke af, at du bliver væk.',
+  tomrum: 'Sæt navn på tomrummet: Hvem skal eje det? Indtil da er det dit, og det skal stå i kalenderen som det, det er.',
+  synl: 'Flyt synligheden derhen, hvor den tæller: begyndelsen af mødet, afslutningen eller et besøg hvert kvartal.',
+  slip: 'Aftal en prøveperiode med en dato. Det er lettere at slippe i seks uger end for altid.'
+};
+function planData() {
+  const aendrede = M.grupper.filter(g => R.grupper[g.id].spar > 0).sort((a, b) => R.grupper[b.id].spar - R.grupper[a.id].spar);
+  const b = [[], [], []];
+  // 1: egne møder, du selv kan ændre. 2: overdragelser og andres møder, som kræver en aftale. 3: det, der afprøves.
+  for (const g of aendrede) { const v = V[g.id]; b[v.h === 'test' ? 2 : (v.h === 'overdrag' || g.ind !== 'mig') ? 1 : 0].push(g); }
+  const sum = l => l.reduce((s, g) => s + R.grupper[g.id].spar, 0);
+  const tael = ef => aendrede.filter(g => V[g.id].ef === ef).length;
+  const kraft = KRAFT_ORDEN.map(k => [k, R.kraft[k]]).filter(x => x[1] > 0).sort((x, y) => y[1] - x[1]).slice(0, 3);
+  const deleg = Object.entries(R.deleg).sort((x, y) => y[1].mandater.size - x[1].mandater.size);
+  return { aendrede, b, sum, adg: tael('adg'), sign: tael('sign'), besl: tael('besl'), kraft, deleg };
+}
+function vPlan() {
+  const D = planData(), js = jobSaetning(M, R), ki = kerneIdx(), efterMin = R.basisMin - R.frigjort;
+  const top = `<p class="step-kicker">Efter de fem trin <b>· ${esc(pTitel(P))}</b></p>
+    <h1>Ud i livet. <em>De første 90 dage.</em></h1>
+    <p class="hint">Genopretningen viser, hvad der kan ændres. Her står rækkefølgen, samtalerne og opfølgningen, så det også sker.</p>`;
+  if (!D.aendrede.length) return `<section>${top}
+    <div class="card"><p>Der er ingen ændringer at føre ud i livet endnu. Sortér møderne, og vælg under Tyngdekraften, hvad der skal ske med dem. Så dannes planen her.</p>
+      <div class="row"><button class="btn btn-red btn-sm" data-a="trin" data-t="${M.grupper.length ? 3 : 2}">${M.grupper.length ? 'Til sorteringen' : 'Læg møderne ind'}</button><button class="btn btn-ghost btn-sm" data-a="side" data-s="profiler">Vælg en anden profil</button></div></div></section>`;
+  const punkt = g => { const v = V[g.id]; return `<li><b>${esc(g.t)}</b><em>${tU(R.grupper[g.id].spar)} t</em><span>${esc(handlingTekst(g, v))}${v.ef && v.ef !== 'intet' ? ' · de andre mister ' + EFFEKT[v.ef].navn.toLowerCase() + '. ' + esc(EFFEKT[v.ef].istedet) : ''}</span></li>`; };
+  const boelge = (naar, navn, tekst, l) => `<div class="udl-b"><div class="udl-h"><div><small>${naar}</small><b>${navn}</b></div><em>${l.length ? tU(D.sum(l)) + ' timer om ugen' : ''}</em></div>
+      <p class="u">${tekst}</p>
+      ${l.length ? `<ul class="udl-l">${l.slice(0, 7).map(punkt).join('')}</ul>${l.length > 7 ? `<p class="u" style="margin-top:8px">Og ${l.length - 7} mindre ændringer. De står alle i Genopretningen.</p>` : ''}` : '<p class="u"><i>Ingen ændringer i denne bølge.</i></p>'}</div>`;
+  const chef = P.rolle === 'CEO' ? 'bestyrelsesformanden' : P.rolle ? 'den administrerende direktør' : 'den, du refererer til';
+  const delegTekst = D.deleg.length
+    ? D.deleg.map(([navn, d]) => esc(navn) + ' (' + d.mandater.size + (d.mandater.size === 1 ? ' mandat' : ' mandater') + ')').join(', ') + '. Én samtale med hver: Hvad kan du afgøre selv, hvor går rammen, og hvordan melder du tilbage på én side?'
+    : 'Planen har ingen overdragelser. Kommer der nogen til, så giv beslutningen med og ikke kun stolen.';
+  const antal = n => n + (n === 1 ? ' møde' : ' møder');
+  const mister = [D.adg ? 'i ' + antal(D.adg) + ' mister de andre adgangen til dig' : null, D.sign ? 'i ' + antal(D.sign) + ' mister de signalet om, at området er vigtigt' : null].filter(Boolean).join(', og ');
+  const misterTekst = (mister ? stor(mister) + '. ' : '') + 'Sig, hvad de får i stedet, før du bliver væk: en fast 1:1, en åben halv time eller et besøg hvert kvartal.';
+  const regler = reglerListe(D.aendrede);
+  const kraefter = (D.kraft.length ? D.kraft : [['vane', 0], ['tilg', 0], ['akut', 0]])
+    .map(([k, m]) => `<li><b>${esc(KRAFT[k])}</b>${m ? `<em>${tU(m)} t</em>` : '<em></em>'}<span>${MODTRAEK[k]}</span></li>`).join('');
+  return `<section>${top}
+    <div class="paper tekst" id="doc">
+      <p class="p-kicker">Ud i livet · ${esc(pTitel(P))}</p>
+      <h2>Fra ${tU(R.basisMin)} til ${tU(efterMin)} mødetimer om ugen</h2>
+      <p class="u">Planen er dannet af sorteringen. ${D.aendrede.length} møder og grupper ændres i tre bølger. Ændrer du en vurdering, følger planen med.</p>
+
+      <h3>Rækkefølgen</h3>
+      <p class="u">Begynd med det, du selv råder over. Det giver luft til de samtaler, resten kræver.</p>
+      ${boelge('Uge 1–2', 'Dine egne møder', 'Møder, du selv indkalder. Ændr dem, og sig hvorfor på det første møde efter.', D.b[0])}
+      ${boelge('Uge 3–6', 'Det, der kræver en aftale', 'Overdragelser og ændringer i møder, andre indkalder. Tal med den, der overtager eller ejer mødet, før kalenderen ændres.', D.b[1])}
+      ${boelge('Uge 7–12', 'Det, der afprøves', 'Møder, du er i tvivl om. Bliv væk i fire til seks uger, og aftal på forhånd, hvad der skal få dig tilbage.', D.b[2])}
+
+      <h3>Samtalerne, i den rækkefølge</h3>
+      <ol class="udl-n">
+        <li><b>Mandatet først</b><span>Vis ${chef} sætningen om, hvilket job kalenderen beskriver${js ? ': at ' + esc(js.tekst) : ''}. Bliv enige om, hvad rollen kræver nu. Så er ændringerne en opfølgning på mandatet og ikke et fravalg af mennesker.</span></li>
+        <li><b>Direktionen samlet</b><span>Vis aftrykket før og efter, og fortæl, hvad tiden skal bruges til. Aftal ét fælles mål, som alle selv får noget ud af, for eksempel to mødefri formiddage om ugen. Det holder bedre end en ordre.</span></li>
+        <li><b>Dem, der overtager</b><span>${delegTekst}</span></li>
+        <li><b>Dem, der mister noget</b><span>${misterTekst}</span></li>
+        <li><b>Assistenten</b><span>${regler.length} regler for kalenderen og en fast aftale: 15 minutter hver fredag om det, der er kommet ind. Har du ingen assistent, er de 15 minutter dine egne.</span></li>
+      </ol>
+      <p class="u" style="margin-top:12px">Beskederne til den, der overtager, til mødelederen og til assistenten ligger klar i Genopretningen.</p>
+
+      <h3>Tiden får en adresse</h3>
+      <p>Frigjort tid, der ikke er booket, er væk inden for en måned. Læg den i kalenderen, samme dag mødet forsvinder.</p>
+      <dl class="tal">
+        <div><dt>Blokke à 90 minutter om ugen</dt><dd>${tal(R.fokusFoer / R.uger)} <i>→</i> ${tal(R.fokusEfter / R.uger)}</dd></div>
+        ${ki.length ? `<div><dt>Første adresse</dt><dd style="font-size:17px;line-height:1.35">${esc(kerneNavn(ki[0]))}</dd></div>` : ''}
+      </dl>
+
+      <h3>Når tyngdekraften trækker</h3>
+      <p class="u">Tiden endte ikke i kalenderen ved et tilfælde. De samme kræfter trækker den tilbage. Her er de største hos dig${D.kraft.length ? ', i timer om ugen' : ''}.</p>
+      <ul class="udl-l">${kraefter}</ul>
+
+      <h3>Opfølgningen</h3>
+      <ul class="udl-l udl-t">
+        <li><b><small>Dag 30</small>Hvad kom tilbage?</b><em></em><span>15 minutter med assistenten: Hvilke møder er kommet ind igen, og hvem bad om det? Så har tyngdekraften fået et navn.</span></li>
+        <li><b><small>Dag 60</small>Spørg de andre</b><em></em><span>Tre af dem, der sad i de møder, du forlod: Hvad mangler I? Hvad fik I? Justér efter svarene.</span></li>
+        <li><b><small>Dag 90</small>Mål igen</b><em></em><span>Læg de seneste to måneder ind i Tidssporet, og læg de to aftryk ved siden af hinanden. Målet er ${tU(efterMin)} mødetimer om ugen og ${tal(R.fokusEfter / R.uger)} blokke à 90 minutter. De møder, du har prøvet at undvære, får en afgørelse: tilbage, på skrift eller ude.</span></li>
+      </ul>
+
+      <h3>Her går det galt</h3>
+      <ul class="pk">
+        <li>At rydde op alene og i stilhed. Så læser de andre det som et fravalg.</li>
+        <li>At forlade et møde uden at sige, hvad de får i stedet.</li>
+        <li>At overdrage stolen uden beslutningen.</li>
+        <li>At lade den frigjorte tid stå åben.</li>
+        <li>At gøre det én gang. Uden regler er kalenderen fyldt igen om et kvartal.</li>
+      </ul>
+
+      <h3>Det bygger planen på</h3>
+      <ul class="pk">
+        <li>Perlow, L.A., Hadley, C.N. &amp; Eun, E. (2017). Stop the Meeting Madness. Harvard Business Review. Fem trin for en gruppe: data fra hver enkelt, fælles tolkning, ét fælles mål, som alle selv får noget ud af, milepæle og løbende opsamling.</li>
+        <li>Hinds, R. &amp; Sutton, R.I. (2022). <a href="https://hbr.org/2022/10/meeting-overload-is-a-fixable-problem">Meeting Overload Is a Fixable Problem</a>. Harvard Business Review. Deltagerne ryddede de faste møder ud af kalenderen i 48 timer og byggede den op igen. Nogle møder forsvandt, andre blev kortere eller sjældnere.</li>
+        <li>Friisnæs, T. (2026). <a href="${PAPERS.tid[1]}">${PAPERS.tid[0]}</a>. Rammen Fra mandat til tid.</li>
+      </ul>
+
+      ${kontaktBoks('De første 90 dage går lettest med en, der holder dig fast på planen. En samtale om, hvordan det kan foregå, tager 20 minutter.')}
+    </div>
+    <div class="row">${printKnap()}${kopiKnap('#doc', 'Kopiér planen')}<button class="btn btn-ghost btn-sm" data-a="trin" data-t="5">Tilbage til Genopretningen</button></div>
+  </section>`;
+}
+SIDER.plan = 'Ud i livet';
+SIDE_VIS.plan = vPlan;
+
+/* ---------- Import af egen kalender ----------
+   Læser .ics (Outlook, Google, Apple), Googles .zip og CSV fra klassisk Outlook.
+   Alt sker i browseren: filen sendes ingen steder hen. */
+
+/* --- Tidszoner --- */
+const IMP_WIN_TZ = {
+  'Romance Standard Time': 'Europe/Paris', 'W. Europe Standard Time': 'Europe/Berlin', 'Central Europe Standard Time': 'Europe/Budapest',
+  'Central European Standard Time': 'Europe/Warsaw', 'GMT Standard Time': 'Europe/London', 'Greenwich Standard Time': 'Atlantic/Reykjavik',
+  'UTC': 'UTC', 'FLE Standard Time': 'Europe/Helsinki', 'GTB Standard Time': 'Europe/Bucharest', 'E. Europe Standard Time': 'Europe/Chisinau',
+  'Turkey Standard Time': 'Europe/Istanbul', 'Russian Standard Time': 'Europe/Moscow', 'Israel Standard Time': 'Asia/Jerusalem',
+  'Arabian Standard Time': 'Asia/Dubai', 'India Standard Time': 'Asia/Kolkata', 'Singapore Standard Time': 'Asia/Singapore',
+  'China Standard Time': 'Asia/Shanghai', 'Tokyo Standard Time': 'Asia/Tokyo', 'Korea Standard Time': 'Asia/Seoul',
+  'AUS Eastern Standard Time': 'Australia/Sydney', 'New Zealand Standard Time': 'Pacific/Auckland', 'South Africa Standard Time': 'Africa/Johannesburg',
+  'Eastern Standard Time': 'America/New_York', 'Central Standard Time': 'America/Chicago', 'Mountain Standard Time': 'America/Denver',
+  'Pacific Standard Time': 'America/Los_Angeles', 'E. South America Standard Time': 'America/Sao_Paulo', 'Atlantic Standard Time': 'America/Halifax'
+};
+const impEgenZone = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { return null; } })();
+const IMP_ZONER = {}, IMP_TZ_FMT = {};
+let impUkendteZoner = 0;
+function impZone(id) { // TZID fra filen → IANA-navn eller null (browserens egen tid)
+  if (!id) return null;
+  if (id in IMP_ZONER) return IMP_ZONER[id];
+  let z = IMP_WIN_TZ[id] || id;
+  const m = /([A-Za-z_]+\/[A-Za-z_+\-0-9]+(?:\/[A-Za-z_]+)?)$/.exec(z);
+  if (m) z = m[1];
+  else if (/copenhagen|københavn|brussels|romance/i.test(id)) z = 'Europe/Copenhagen';
+  try { new Intl.DateTimeFormat('en-US', { timeZone: z }); } catch (e) { z = null; impUkendteZoner++; }
+  if (z && impEgenZone && z === impEgenZone) z = null;
+  return (IMP_ZONER[id] = z);
+}
+function impTzOff(ms, z) { // zonens tid minus UTC, i ms
+  const f = IMP_TZ_FMT[z] || (IMP_TZ_FMT[z] = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }));
+  const p = {};
+  for (const x of f.formatToParts(new Date(ms))) if (x.type !== 'literal') p[x.type] = Number(x.value);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute) - Math.floor(ms / 60000) * 60000;
+}
+function impMs(t) { // tid fra filen → tidspunkt i ms
+  if (t.utc) return Date.UTC(t.y, t.mo - 1, t.d, t.h, t.mi);
+  const z = impZone(t.tz);
+  if (!z) return new Date(t.y, t.mo - 1, t.d, t.h, t.mi).getTime();
+  const naiv = Date.UTC(t.y, t.mo - 1, t.d, t.h, t.mi);
+  return naiv - impTzOff(naiv - impTzOff(naiv, z), z);
+}
+const impDn = (y, mo, d) => Math.round(Date.UTC(y, mo - 1, d) / 864e5);       // dagnummer for en kalenderdato
+const impDato = dn => { const x = new Date(dn * 864e5); return { y: x.getUTCFullYear(), mo: x.getUTCMonth() + 1, d: x.getUTCDate(), wd: x.getUTCDay() }; };
+const impIso = dn => { const x = impDato(dn); return x.y + '-' + String(x.mo).padStart(2, '0') + '-' + String(x.d).padStart(2, '0'); };
+function impUgeNr(dnMandag) { // ISO-ugenummer for ugen, der begynder den mandag
+  const tors = dnMandag + 3, y = impDato(tors).y, jan4 = impDn(y, 1, 4), man1 = jan4 - (impDato(jan4).wd + 6) % 7;
+  return Math.floor((dnMandag - man1) / 7) + 1;
+}
+
+/* --- .ics --- */
+const icsLinjer = txt => txt.replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+function icsEgenskab(linje) {
+  let i = 0, q = false;
+  for (; i < linje.length; i++) { const c = linje[i]; if (c === '"') q = !q; else if (c === ':' && !q) break; }
+  if (i >= linje.length) return null;
+  const dele = []; let cur = ''; q = false;
+  for (const c of linje.slice(0, i)) { if (c === '"') { q = !q; continue; } if (c === ';' && !q) { dele.push(cur); cur = ''; continue; } cur += c; }
+  dele.push(cur);
+  const p = {};
+  for (const d of dele.slice(1)) { const k = d.indexOf('='); if (k > 0) p[d.slice(0, k).toUpperCase()] = d.slice(k + 1); }
+  return { n: dele[0].toUpperCase(), p, v: linje.slice(i + 1) };
+}
+const icsTekst = s => s.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1').replace(/\s+/g, ' ').trim();
+function icsTid(e) {
+  const m = /^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(?:\d{2})?(Z)?)?$/.exec((e.v || '').trim());
+  if (!m) return null;
+  const t = { y: +m[1], mo: +m[2], d: +m[3], h: +(m[4] || 0), mi: +(m[5] || 0) };
+  if (!m[4] || (e.p && e.p.VALUE === 'DATE')) t.heldag = true;
+  else if (m[6]) t.utc = true;
+  else if (e.p && e.p.TZID) t.tz = e.p.TZID;
+  return t;
+}
+function icsVarighed(v) {
+  const m = /^[+]?P(?:(\d+)W)?(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:\d+S)?)?$/.exec((v || '').trim());
+  return m ? (+(m[1] || 0)) * 10080 + (+(m[2] || 0)) * 1440 + (+(m[3] || 0)) * 60 + (+(m[4] || 0)) : 0;
+}
+function icsRegel(v) {
+  const r = {};
+  for (const del of v.split(';')) { const k = del.indexOf('='); if (k > 0) r[del.slice(0, k).toUpperCase()] = del.slice(k + 1); }
+  const WD = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'], tal = s => s ? s.split(',').map(Number).filter(n => n) : null;
+  const byday = r.BYDAY ? r.BYDAY.toUpperCase().split(',').map(s => { const m = /^([+-]?\d+)?(MO|TU|WE|TH|FR|SA|SU)$/.exec(s.trim()); return m ? { n: m[1] ? parseInt(m[1], 10) : 0, wd: WD.indexOf(m[2]) } : null; }).filter(Boolean) : null;
+  return { freq: (r.FREQ || '').toUpperCase(), int: Math.max(1, parseInt(r.INTERVAL, 10) || 1), count: parseInt(r.COUNT, 10) || 0,
+    until: r.UNTIL ? icsTid({ v: r.UNTIL, p: {} }) : null, byday: byday && byday.length ? byday : null, bymd: tal(r.BYMONTHDAY), bysp: tal(r.BYSETPOS) };
+}
+function icsPerson(e) {
+  const mail = /^mailto:(.+)$/i.exec((e.v || '').trim()), navn = (e.p.CN || '').trim();
+  return { id: (mail ? mail[1] : navn).toLowerCase(), part: (e.p.PARTSTAT || '').toUpperCase(), rum: /ROOM|RESOURCE/i.test(e.p.CUTYPE || '') };
+}
+function laesIcs(txt) {
+  const ev = []; let cur = null, dyb = 0;
+  for (const l of icsLinjer(txt)) {
+    if (!l) continue;
+    const e = icsEgenskab(l);
+    if (!e) continue;
+    if (e.n === 'BEGIN') { if (e.v.trim().toUpperCase() === 'VEVENT') { cur = { att: [], ex: [] }; dyb = 0; } else if (cur) dyb++; continue; }
+    if (e.n === 'END') { if (e.v.trim().toUpperCase() === 'VEVENT' && cur) { ev.push(cur); cur = null; } else if (cur && dyb) dyb--; continue; }
+    if (!cur || dyb) continue;
+    if (e.n === 'UID') cur.uid = e.v.trim();
+    else if (e.n === 'SUMMARY') cur.t = icsTekst(e.v);
+    else if (e.n === 'DTSTART') cur.s = icsTid(e);
+    else if (e.n === 'DTEND') cur.e = icsTid(e);
+    else if (e.n === 'DURATION') cur.dur = icsVarighed(e.v);
+    else if (e.n === 'RRULE') cur.rr = icsRegel(e.v);
+    else if (e.n === 'EXDATE') { for (const x of e.v.split(',')) { const t = icsTid({ p: e.p, v: x }); if (t) cur.ex.push(t); } }
+    else if (e.n === 'RECURRENCE-ID') cur.rid = icsTid(e);
+    else if (e.n === 'STATUS') cur.aflyst = e.v.trim().toUpperCase() === 'CANCELLED';
+    else if (e.n === 'TRANSP') cur.fri = cur.fri || e.v.trim().toUpperCase() === 'TRANSPARENT';
+    else if (e.n === 'X-MICROSOFT-CDO-BUSYSTATUS') cur.fri = cur.fri || e.v.trim().toUpperCase() === 'FREE';
+    else if (e.n === 'X-MICROSOFT-CDO-ALLDAYEVENT') cur.heldag = cur.heldag || e.v.trim().toUpperCase() === 'TRUE';
+    else if (e.n === 'CLASS') cur.privat = /PRIVATE|CONFIDENTIAL/i.test(e.v);
+    else if (e.n === 'ORGANIZER') cur.org = icsPerson(e);
+    else if (e.n === 'ATTENDEE') cur.att.push(icsPerson(e));
+  }
+  return ev.filter(x => x.s);
+}
+/* Dagnumre for en gentagelse inden for [fra, til]. */
+function impUdfold(s, r, fra, til) {
+  const start = impDn(s.y, s.mo, s.d), sw = impDato(start).wd, ud = [];
+  const uDn = r.until ? impDn(r.until.y, r.until.mo, r.until.d) : Infinity;
+  const uMs = r.until ? (r.until.heldag ? Infinity : impMs(r.until.utc ? r.until : Object.assign({}, r.until, { tz: s.tz }))) : Infinity;
+  const paaDag = dn => { const x = impDato(dn); return impMs({ y: x.y, mo: x.mo, d: x.d, h: s.h, mi: s.mi, tz: s.tz, utc: s.utc }); };
+  let n = 0, stop = false;
+  const tag = dn => {
+    if (stop || dn < start) return;
+    n++;
+    if ((r.count && n > r.count) || dn > til || dn > uDn + 1 || (dn >= uDn - 1 && paaDag(dn) > uMs)) { stop = true; return; }
+    if (dn >= fra) ud.push(dn);
+  };
+  const dage = r.byday;
+  if (r.freq === 'DAILY') {
+    for (let dn = start, i = 0; !stop && i < 8000; dn += r.int, i++) if (!dage || dage.some(b => b.wd === impDato(dn).wd)) tag(dn);
+  } else if (r.freq === 'WEEKLY') {
+    const wds = (dage ? dage.map(b => b.wd) : [sw]).map(w => (w + 6) % 7).sort((a, b) => a - b);
+    for (let u = start - (sw + 6) % 7, i = 0; !stop && i < 3000; u += 7 * r.int, i++) for (const w of wds) tag(u + w);
+  } else if (r.freq === 'MONTHLY' || r.freq === 'YEARLY') {
+    const skridt = r.freq === 'YEARLY' ? 12 * r.int : r.int;
+    for (let m0 = s.y * 12 + s.mo - 1, i = 0; !stop && i < 1500; m0 += skridt, i++) {
+      const y = Math.floor(m0 / 12), mo = m0 % 12 + 1, foerste = impDn(y, mo, 1);
+      if (foerste > til) break;
+      const antal = impDn(mo === 12 ? y + 1 : y, mo === 12 ? 1 : mo + 1, 1) - foerste;
+      let kand = [];
+      if (dage) {
+        for (const b of dage) {
+          const liste = [];
+          for (let d = 0; d < antal; d++) if (impDato(foerste + d).wd === b.wd) liste.push(foerste + d);
+          if (b.n > 0) { if (liste[b.n - 1] !== undefined) kand.push(liste[b.n - 1]); }
+          else if (b.n < 0) { if (liste[liste.length + b.n] !== undefined) kand.push(liste[liste.length + b.n]); }
+          else kand.push(...liste);
+        }
+        kand.sort((a, b) => a - b);
+        if (r.bysp) kand = r.bysp.map(p => p > 0 ? kand[p - 1] : kand[kand.length + p]).filter(x => x !== undefined);
+      } else if (r.bymd) kand = r.bymd.map(d => d > 0 ? foerste + d - 1 : foerste + antal + d).filter(dn => dn >= foerste && dn < foerste + antal);
+      else if (s.d <= antal) kand = [foerste + s.d - 1];
+      for (const dn of kand.sort((a, b) => a - b)) tag(dn);
+    }
+  }
+  return ud;
+}
+/* VEVENT-listen → enkelte forekomster med tidspunkt, varighed og deltagere. */
+function icsForekomster(ev, fraDn, tilDn) {
+  const ud = [], overstyr = {};
+  for (const e of ev) if (e.rid && e.uid) (overstyr[e.uid] = overstyr[e.uid] || []).push(e);
+  const laengde = e => e.s.heldag ? 0 : e.e && !e.e.heldag ? Math.round((impMs(e.e) - impMs(e.s)) / 60000) : e.dur || 60;
+  const en = (e, ms, min, rec) => ud.push({ t: e.t || '', ms, min, org: e.org || null, att: e.att, privat: !!e.privat, fri: !!e.fri, aflyst: !!e.aflyst, heldag: !!(e.s.heldag || e.heldag), rec, uid: e.uid || '' });
+  for (const e of ev) {
+    if (e.rid) continue;
+    const min = laengde(e);
+    if (!e.rr || !e.rr.freq) { en(e, e.s.heldag ? Date.UTC(e.s.y, e.s.mo - 1, e.s.d, 12) : impMs(e.s), min, false); continue; }
+    const ov = overstyr[e.uid] || [];
+    const ovMs = new Set(ov.filter(o => !o.rid.heldag).map(o => impMs(o.rid.utc || o.rid.tz ? o.rid : Object.assign({}, o.rid, { tz: e.s.tz }))));
+    const ovDn = new Set(ov.filter(o => o.rid.heldag).map(o => impDn(o.rid.y, o.rid.mo, o.rid.d)));
+    const exMs = new Set(e.ex.filter(x => !x.heldag).map(x => impMs(x.utc || x.tz ? x : Object.assign({}, x, { tz: e.s.tz }))));
+    const exDn = new Set(e.ex.filter(x => x.heldag).map(x => impDn(x.y, x.mo, x.d)));
+    for (const dn of impUdfold(e.s, e.rr, fraDn - 1, tilDn + 1)) {
+      const x = impDato(dn), ms = e.s.heldag ? Date.UTC(x.y, x.mo - 1, x.d, 12) : impMs({ y: x.y, mo: x.mo, d: x.d, h: e.s.h, mi: e.s.mi, tz: e.s.tz, utc: e.s.utc });
+      if (exMs.has(ms) || exDn.has(dn) || ovMs.has(ms) || ovDn.has(dn)) continue;
+      en(e, ms, min, true);
+    }
+    for (const o of ov) en(Object.assign({}, o, { t: o.t || e.t, org: o.org || e.org, att: o.att.length ? o.att : e.att }), o.s.heldag ? Date.UTC(o.s.y, o.s.mo - 1, o.s.d, 12) : impMs(o.s), laengde(o), true);
+  }
+  return ud;
+}
+
+/* --- CSV fra klassisk Outlook --- */
+function csvRaekker(txt) {
+  const foerste = txt.slice(0, txt.indexOf('\n') < 0 ? txt.length : txt.indexOf('\n'));
+  const sk = [',', ';', '\t'].map(s => [s, foerste.split(s).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const rk = []; let r = [], f = '', q = false;
+  for (let i = 0; i < txt.length; i++) {
+    const c = txt[i];
+    if (q) { if (c === '"') { if (txt[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === sk) { r.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && txt[i + 1] === '\n') i++; r.push(f); f = ''; if (r.some(x => x !== '')) rk.push(r); r = []; }
+    else f += c;
+  }
+  r.push(f); if (r.some(x => x !== '')) rk.push(r);
+  return rk;
+}
+const CSV_KOL = {
+  t: ['subject', 'emne'], sd: ['startdate', 'startdato', 'begyndelsesdato'], st: ['starttime', 'starttidspunkt', 'starttid', 'begyndelsestidspunkt'],
+  ed: ['enddate', 'slutdato'], et: ['endtime', 'sluttidspunkt', 'sluttid'], hel: ['alldayevent', 'heldagsbegivenhed', 'heledagen'],
+  org: ['meetingorganizer', 'mødearrangør', 'mødeleder', 'arrangør'], req: ['requiredattendees', 'nødvendigedeltagere', 'obligatoriskedeltagere'],
+  opt: ['optionalattendees', 'valgfriedeltagere', 'valgfrideltagere'], priv: ['private', 'privat']
+};
+function laesCsv(txt) {
+  const rk = csvRaekker(txt.replace(/^\uFEFF/, ''));
+  if (rk.length < 2) return null;
+  const hoved = rk[0].map(h => h.toLowerCase().replace(/[^a-zæøå]/g, '')), kol = {};
+  for (const k in CSV_KOL) kol[k] = hoved.findIndex(h => CSV_KOL[k].includes(h));
+  if (kol.t < 0 || kol.sd < 0 || kol.st < 0) return null;
+  const data = rk.slice(1), del = s => String(s || '').trim().split(/[.\/\-]/).map(Number);
+  // Datoformat: år først, dag først eller måned først. Afgøres af hele filen.
+  const datoer = data.map(r => del(r[kol.sd])).filter(d => d.length === 3 && d.every(n => Number.isFinite(n)));
+  const aarFoerst = datoer.some(d => d[0] > 31), ampm = data.some(r => /[ap]\.?m/i.test(r[kol.st] || ''));
+  const dagFoerst = !aarFoerst && (datoer.some(d => d[0] > 12) || (!datoer.some(d => d[1] > 12) && !(ampm || /\//.test(String(data[0][kol.sd] || '')))));
+  const dato = s => { const d = del(s); if (d.length !== 3 || !d.every(n => Number.isFinite(n))) return null; const [a, b, c] = d; const r = aarFoerst ? { y: a, mo: b, d: c } : dagFoerst ? { y: c, mo: b, d: a } : { y: c, mo: a, d: b }; if (r.y < 100) r.y += 2000; return r.mo >= 1 && r.mo <= 12 && r.d >= 1 && r.d <= 31 ? r : null; };
+  const tid = s => { const m = /(\d{1,2})[:.](\d{2})/.exec(String(s || '')); if (!m) return null; let h = +m[1]; const pm = /p\.?m/i.test(s), am = /a\.?m/i.test(s); if (pm && h < 12) h += 12; if (am && h === 12) h = 0; return { h, mi: +m[2] }; };
+  const sand = s => /^(true|sand|ja|yes|1)$/i.test(String(s || '').trim());
+  const navne = s => String(s || '').split(';').map(x => x.trim().toLowerCase()).filter(Boolean);
+  const ud = [];
+  for (const r of data) {
+    const d = dato(r[kol.sd]), t = tid(r[kol.st]);
+    if (!d) continue;
+    const hel = (kol.hel >= 0 && sand(r[kol.hel])) || !t;
+    const ed = kol.ed >= 0 ? dato(r[kol.ed]) : null, et = kol.et >= 0 ? tid(r[kol.et]) : null;
+    const s = Object.assign({}, d, t || { h: 0, mi: 0 }), ms = hel ? Date.UTC(d.y, d.mo - 1, d.d, 12) : impMs(s);
+    const min = hel ? 0 : et ? Math.round((impMs(Object.assign({}, ed || d, et)) - ms) / 60000) : 60;
+    const org = kol.org >= 0 && String(r[kol.org] || '').trim() ? { id: String(r[kol.org]).trim().toLowerCase(), part: '' } : null;
+    const att = (kol.req >= 0 ? navne(r[kol.req]) : []).concat(kol.opt >= 0 ? navne(r[kol.opt]) : []).map(id => ({ id, part: '' }));
+    ud.push({ t: String(r[kol.t] || '').trim(), ms, min, org, att, privat: kol.priv >= 0 && sand(r[kol.priv]), fri: false, aflyst: false, heldag: hel, rec: false, uid: '' });
+  }
+  return ud;
+}
+
+/* --- .zip (Googles eksport): finder .ics-filerne og pakker dem ud --- */
+async function laesZip(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), ud = [];
+  let p = buf.byteLength - 22;
+  while (p >= 0 && dv.getUint32(p, true) !== 0x06054b50) p--;
+  if (p < 0) throw new Error('zip');
+  let c = dv.getUint32(p + 16, true); const antal = dv.getUint16(p + 10, true);
+  for (let i = 0; i < antal && c + 46 <= buf.byteLength && dv.getUint32(c, true) === 0x02014b50; i++) {
+    const metode = dv.getUint16(c + 10, true), pakket = dv.getUint32(c + 20, true), nl = dv.getUint16(c + 28, true), el = dv.getUint16(c + 30, true), kl = dv.getUint16(c + 32, true), lok = dv.getUint32(c + 42, true);
+    const navn = new TextDecoder().decode(u8.subarray(c + 46, c + 46 + nl));
+    c += 46 + nl + el + kl;
+    if (!/\.ics$/i.test(navn)) continue;
+    const start = lok + 30 + dv.getUint16(lok + 26, true) + dv.getUint16(lok + 28, true), raa = u8.subarray(start, start + pakket);
+    let data;
+    if (metode === 0) data = raa;
+    else if (metode === 8 && typeof DecompressionStream !== 'undefined') data = new Uint8Array(await new Response(new Blob([raa]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    else throw new Error('zip-metode');
+    ud.push({ navn, tekst: new TextDecoder().decode(data) });
+  }
+  return ud;
+}
+function impTekst(buf) { // UTF-8, ellers Windows-1252 (CSV fra Outlook på dansk Windows)
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (e) { return new TextDecoder('windows-1252').decode(buf); }
+}
+/* Fil → { kilde, ev (VEVENT-liste) eller raa (forekomster) }. */
+async function impLaesFil(navn, buf) {
+  if (/\.zip$/i.test(navn) || new DataView(buf).getUint32(0, true) === 0x04034b50) {
+    const filer = await laesZip(buf);
+    if (!filer.length) throw new Error('ingen-ics');
+    return { kilde: 'ics', ev: filer.flatMap(f => laesIcs(f.tekst)), filer: filer.length };
+  }
+  const txt = impTekst(buf);
+  if (/BEGIN:VCALENDAR/i.test(txt.slice(0, 2000))) return { kilde: 'ics', ev: laesIcs(txt), filer: 1 };
+  const raa = laesCsv(txt);
+  if (!raa) throw new Error('format');
+  return { kilde: 'csv', raa, filer: 1 };
+}
+
+/* --- Fra forekomster til mødetyper --- */
+const IMP_TYPE = [
+  ['best', /bestyrelse|\bboard\b|formand|chairman|generalforsamling|ejermøde|aktionær|shareholder/i],
+  ['kom', /komit|committee|udvalg|tilsyn|compliance|revision|audit|risiko|\brisk\b/i],
+  ['dir', /direktion|ledergruppe|ledermøde|ledelsesmøde|executive|leadership team|management team|\belt\b|\bslt\b|\bexco\b/i],
+  ['one', /1\s?[:\-\/]\s?1|one[- ]on[- ]one|1 on 1|\b121\b|check[- ]?in|catch[- ]?up|sparring|bilat/i],
+  ['medarb', /townhall|town hall|all[- ]hands|personalemøde|medarbejder|\bmus\b|ansættelse|jobsamtale|interview|onboarding|afdelingsmøde|stormøde|samarbejdsudvalg/i],
+  ['rep', /konference|conference|netværk|network|middag|dinner|reception|oplæg|keynote|presse|messe|paneldebat|podcast/i],
+  ['kund', /kunde|customer|client|klient|partner|leverandør|supplier|vendor|pitch|tilbud|\bsalg|sales|\bdemo\b/i],
+  ['proj', /styregruppe|steering|projekt|project|program|workshop|kick[- ]?off|sprint|roadmap/i],
+  ['drift', /status|drift|opfølgning|forecast|budget|måned|review|\bkpi|rapport|stand[- ]?up|ugemøde|weekly|daily|\bsync|tavle/i]
+];
+const IMP_BLOK = /fokus|focus|blok|block|frokost|lunch|transport|rejse|travel|\bfly\b|flight|privat|private|tandlæge|læge|hente|aflevere|træning|fitness|ferie|\bfri\b|\booo\b|out of office|do not book|reserveret|forberedelse|\bprep/i;
+const impNorm = t => String(t || '').toLowerCase().replace(/^((re|sv|vs|fw|fwd|vb)\s*:\s*|(opdateret |updated )?invitation\s*:\s*|(aflyst|canceled|cancelled|accepted|accepteret)\s*:\s*)+/i, '').replace(/\s+/g, ' ').trim();
+const impMedian = l => { const s = l.slice().sort((a, b) => a - b); return s.length ? s[Math.floor((s.length - 1) / 2)] : 0; };
+const impRund = m => Math.max(5, Math.round(m / 5) * 5);
+
+/* Hovedanalysen. kilde: resultatet fra impLaesFil. valg: { uger: 9|13|17, spring: bool }. iDag: Date. */
+function impAnalyser(kilde, valg, iDag) {
+  const nu = iDag || new Date(), idagDn = impDn(nu.getFullYear(), nu.getMonth() + 1, nu.getDate()), wd = (new Date(nu.getFullYear(), nu.getMonth(), nu.getDate()).getDay() + 6) % 7;
+  // Sidste hele arbejdsuge: denne uge, hvis det er weekend. Ellers ugen før.
+  const slutMan = idagDn - wd - (wd >= 5 ? 0 : 7), fraDn = slutMan - 26 * 7, tilDn = slutMan + 4;
+  const alle = kilde.kilde === 'ics' ? icsForekomster(kilde.ev, fraDn, tilDn) : kilde.raa;
+  const T = { fundet: kilde.kilde === 'ics' ? kilde.ev.filter(e => !e.rid).length : kilde.raa.length, heldag: 0, weekend: 0, afslaaet: 0, aflyst: 0, fri: 0, dobbelt: 0 };
+  // Hvem er "mig"? Den, der står i flest aftaler.
+  const hyp = {}; let medFolk = 0;
+  for (const f of alle) { const ids = new Set(f.att.filter(a => !a.rum).map(a => a.id).concat(f.org ? [f.org.id] : [])); if (ids.size) medFolk++; for (const id of ids) hyp[id] = (hyp[id] || 0) + 1; }
+  const top = Object.entries(hyp).sort((a, b) => b[1] - a[1])[0];
+  const mig = top && top[1] >= Math.max(3, medFolk * 0.5) ? top[0] : null, mitDomaene = mig && mig.includes('@') ? mig.split('@')[1] : null;
+  const harFolk = medFolk >= alle.length * 0.3;
+  // Til lokale dage og klokkeslæt. Fra sorteres heldags, weekend, aflyst, fri tid og afslåede.
+  const brug = [];
+  for (const f of alle) {
+    if (f.aflyst) { T.aflyst++; continue; }
+    if (f.heldag || f.min >= 1440) { T.heldag++; continue; }
+    if (f.fri) { T.fri++; continue; }
+    if (f.min <= 0) continue;
+    if (mig && f.att.some(a => a.id === mig && a.part === 'DECLINED')) { T.afslaaet++; continue; }
+    const d = new Date(f.ms), dn = impDn(d.getFullYear(), d.getMonth() + 1, d.getDate()), u = (d.getDay() + 6) % 7;
+    if (dn < fraDn || dn > tilDn) continue;
+    if (u >= 5) { T.weekend++; continue; }
+    const start = d.getHours() * 60 + d.getMinutes(), andre = new Set(f.att.filter(a => !a.rum && a.id !== mig).map(a => a.id));
+    if (f.org && f.org.id !== mig) andre.add(f.org.id);
+    brug.push({ t: f.privat ? 'Privat aftale' : (f.t || 'Uden titel'), n0: impNorm(f.privat ? 'privat aftale' : f.t), man: dn - u, u, start, min: Math.min(f.min, 1440 - start, 900), rec: f.rec,
+      // Uden deltagerdata i filen: fem deltagere som ved indtastning, og andre indkalder. Begge dele kan rettes.
+      n: harFolk ? andre.size + 1 : 5, mig: harFolk ? (f.org ? f.org.id === mig : andre.size === 0) : false, ekst: !!mitDomaene && [...andre].some(id => id.includes('@') && id.split('@')[1] !== mitDomaene),
+      // En blok er en aftale uden andre deltagere. Har filen ingen deltagerdata, afgør titlen det.
+      blok: f.privat || (andre.size === 0 && (harFolk || IMP_BLOK.test(f.t || ''))) });
+  }
+  // Ugerne: de seneste hele uger, eventuelt uden uger med under fem mødetimer (ferie).
+  const ugeMin = {};
+  for (const f of brug) if (!f.blok) ugeMin[f.man] = (ugeMin[f.man] || 0) + f.min;
+  const foersteMan = brug.length ? Math.min(...brug.map(f => f.man)) : slutMan;
+  const vaelg = (antal, spring) => { const l = [], sp = []; for (let m = slutMan; m >= foersteMan && l.length < antal; m -= 7) { if (spring && (ugeMin[m] || 0) < 300) sp.push(m); else l.push(m); } return { l: l.reverse(), sp: sp.reverse() }; };
+  const muligt = {};
+  for (const a of [9, 13, 17]) muligt[a] = vaelg(a, valg.spring).l.length >= a;
+  let uger = valg.uger;
+  if (!muligt[uger]) uger = muligt[13] && uger > 13 ? 13 : muligt[9] ? 9 : vaelg(9, valg.spring).l.length;
+  const V = vaelg(uger, valg.spring), idx = {};
+  V.l.forEach((m, i) => { idx[m] = i; });
+  if (uger < 4) return { ok: false, uger, muligt, tal: T };
+  const med = brug.filter(f => idx[f.man] !== undefined).map(f => Object.assign(f, { dag: idx[f.man] * 5 + f.u }));
+  // Dobbeltbookinger blandt møderne
+  const prDag = {};
+  for (const f of med) if (!f.blok) (prDag[f.dag] = prDag[f.dag] || []).push(f);
+  for (const l of Object.values(prDag)) { l.sort((a, b) => a.start - b.start); for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length && l[j].start < l[i].start + l[i].min; j++) T.dobbelt++; }
+  // Samme titel hører sammen. Gentagne møder og titler med mindst tre forekomster står for sig selv.
+  const efterTitel = {};
+  for (const f of med) (efterTitel[f.n0] = efterTitel[f.n0] || []).push(f);
+  const type = (t, n, ekst, rec) => { for (const [k, re] of IMP_TYPE) if (re.test(t) && !(k === 'one' && n > 3)) return k; return ekst ? 'kund' : n === 2 ? 'one' : rec ? 'drift' : 'proj'; };
+  const flest = l => { const c = {}; let b = l[0], bn = 0; for (const x of l) { c[x] = (c[x] || 0) + 1; if (c[x] > bn) { bn = c[x]; b = x; } } return b; };
+  const lav = (titel, l, f, k, blok) => {
+    l.sort((a, b) => a.dag - b.dag || a.start - b.start);
+    const min = f === 'x' ? impRund(l.reduce((s, x) => s + x.min, 0) / l.length) : impRund(impMedian(l.map(x => x.min)));
+    const m = { t: titel.slice(0, 80), k, f, ant: l.length, min, n: Math.max(1, impMedian(l.map(x => x.n))), ind: l.filter(x => x.mig).length * 2 >= l.length ? 'mig' : 'andre',
+      occ: l.map(x => x.t !== titel ? [x.dag, x.start, x.min, x.t.slice(0, 80)] : [x.dag, x.start, x.min]), total: l.reduce((s, x) => s + x.min, 0) };
+    if (blok) m.d0 = 'nej';
+    return m;
+  };
+  const moeder = [], enkelte = [], blokke = [];
+  for (const l of Object.values(efterTitel)) {
+    const rec = l.some(x => x.rec), blok = l.filter(x => x.blok).length * 2 > l.length;
+    if (!rec && l.length < 3) { (blok ? blokke : enkelte).push(...l); continue; }
+    const rate = l.length / uger, f = rate >= 3.5 ? 'd' : rate >= 0.75 ? 'u' : rate >= 0.4 ? 'u2' : rec ? (rate >= 0.2 ? 'm' : 'k') : 'x';
+    const titel = flest(l.map(x => x.t));
+    moeder.push(lav(titel, l, f, type(titel, impMedian(l.map(x => x.n)), l.some(x => x.ekst), true), blok));
+  }
+  // For mange typer? De mindste lægges tilbage blandt de enkeltstående.
+  moeder.sort((a, b) => b.total - a.total);
+  while (moeder.length > 135) { const m = moeder.pop(); (m.d0 ? blokke : enkelte).push(...med.filter(f => impNorm(f.t) === impNorm(m.t))); }
+  const puljer = {};
+  for (const f of enkelte) { const k = type(f.t, f.n, f.ekst, false); (puljer[k] = puljer[k] || []).push(f); }
+  for (const k of KONTEKST_ORDEN) if (puljer[k]) moeder.push(lav('Enkeltstående møder: ' + KONTEKST[k].toLowerCase(), puljer[k], 'x', k, false));
+  if (blokke.length) moeder.push(lav('Egne blokke og private aftaler', blokke, 'x', 'drift', true));
+  moeder.sort((a, b) => (a.d0 ? 1 : 0) - (b.d0 ? 1 : 0) || b.total - a.total);
+  const moedeMin = moeder.filter(m => !m.d0).reduce((s, m) => s + m.total, 0);
+  return { ok: true, uger, muligt, moeder, tal: Object.assign(T, { brugt: med.filter(f => !f.blok).length, blokke: med.filter(f => f.blok).length, typer: moeder.length, timerUge: moedeMin / 60 / uger, ukendtZone: impUkendteZoner, udenFolk: !harFolk }),
+    periode: { uger, ugeNr: V.l.map(impUgeNr), mandage: V.l.map(impIso), sprunget: V.sp.map(impUgeNr) } };
+}
+
+/* --- Brugerfladen: kun i udgaven på GitHub Pages. Den hentede fil lever i hukommelsen, til den er lagt ind i profilen. --- */
+let IMP = null;   // { navn, travl } | { navn, fejl } | { navn, kilde, valg: { uger, spring }, res }
+const IMP_FEJL = {
+  format: 'Filen kunne ikke læses. Tidssporet læser .ics, Googles .zip og CSV fra klassisk Outlook.',
+  'ingen-ics': 'Zip-filen indeholder ingen .ics-filer.',
+  zip: 'Zip-filen kunne ikke åbnes. Pak den ud, og vælg .ics-filen i stedet.',
+  'zip-metode': 'Browseren kan ikke pakke zip-filen ud. Pak den ud, og vælg .ics-filen i stedet.',
+  tom: 'Der er for få møder i filen fra de seneste måneder. Tjek, at eksporten dækker mindst fire uger, og at detaljerne er med.',
+  stor: 'Filen er for stor. Eksportér en kortere periode. Fire måneder er nok.'
+};
+function impRegn() { IMP.res = impAnalyser(IMP.kilde, IMP.valg); if (IMP.res.ok) IMP.valg.uger = IMP.res.uger; }
+async function impVaelg(fil) {
+  IMP = { navn: fil.name, travl: true }; vis();
+  try {
+    if (fil.size > 30e6) throw new Error('stor');
+    const kilde = await impLaesFil(fil.name, await fil.arrayBuffer());
+    IMP = { navn: fil.name, kilde, valg: { uger: 9, spring: true } };
+    impRegn();
+    if (!IMP.res.ok || !IMP.res.moeder.length) IMP = { navn: fil.name, fejl: IMP_FEJL.tom };
+  } catch (e) { IMP = { navn: fil.name, fejl: IMP_FEJL[e && e.message] || IMP_FEJL.format }; }
+  vis('imp-brug');
+}
+function impKlik(a, el, fk) {
+  if (a === 'imp-fil') { const f = $('#imp-fil'); if (f) { f.value = ''; f.click(); } return; }
+  if (a === 'imp-hjaelp') { gaaSide('manual'); const h = document.getElementById('imp-hjaelp'); if (h) h.scrollIntoView({ block: 'start' }); return; }
+  if (a === 'imp-fortryd') { IMP = null; S.fjern = null; return vis('imp-fil'); }
+  if (!IMP || !IMP.res) return;
+  if (a === 'imp-uger') { IMP.valg.uger = Number(el.dataset.v); impRegn(); return vis(fk); }
+  if (a === 'imp-spring') { IMP.valg.spring = !IMP.valg.spring; impRegn(); return vis(fk); }
+  if (a === 'imp-brug') {
+    if (S.egen.moeder.length && S.fjern !== 'imp') { S.fjern = 'imp'; return vis(fk); }
+    const r = IMP.res;
+    S.egen.moeder = r.moeder.slice(0, 150).map(m => { const x = { id: S.egen.n++, t: m.t, k: m.k, f: m.f, ant: Math.min(60, m.ant), min: m.min, n: m.n, ind: m.ind, occ: m.occ }; if (m.d0) x.d0 = m.d0; return x; });
+    S.egen.periode = Object.assign({ kilde: IMP.navn.slice(0, 60) }, r.periode);
+    delete S.valg.egen; S.fjern = null; S.i = 0; S.form = nyForm(); IMP = null;
+    aendretEgen(); gemNu(); vis();
+    const l = document.getElementById('dine');
+    if (l) l.scrollIntoView({ block: 'start' });
+  }
+}
+document.addEventListener('change', e => { const t = e.target; if (t && t.id === 'imp-fil' && t.files && t.files[0]) impVaelg(t.files[0]); });
+function impKort() {
+  if (!UDSKRIFT) return `<div class="card ed-start"><p class="maerke">Hent din kalender</p><p>Import af kalenderfil findes i udgaven på <a href="https://friisnaes.github.io/mere-tid/">friisnaes.github.io/mere-tid</a>. Her i prototypen taster du møderne ind eller henter en rolleskabelon.</p></div>`;
+  const input = '<input type="file" id="imp-fil" accept=".ics,.csv,.zip,text/calendar,text/csv,application/zip" hidden>';
+  if (IMP && IMP.travl) return `<div class="card ed-start"><p class="maerke">Hent din kalender</p><p role="status">Læser ${esc(IMP.navn)} …</p></div>`;
+  if (IMP && IMP.res) {
+    const r = IMP.res, T = r.tal, p = r.periode, n = S.egen.moeder.length, rigtige = r.moeder.filter(m => !m.d0);
+    const chip = u => `<button data-a="imp-uger" data-v="${u}" data-fk="imp-u${u}" aria-pressed="${r.uger === u}"${r.muligt[u] ? '' : ' disabled'}>${u === 9 ? '2 måneder' : u === 13 ? '3 måneder' : '4 måneder'}<small> · ${u} uger</small></button>`;
+    const fra = [T.heldag && T.heldag + ' heldagsaftaler', T.weekend && T.weekend + ' i weekenden', T.afslaaet && T.afslaaet + ' afslåede', T.aflyst && T.aflyst + ' aflyste', T.fri && T.fri + ' markeret som ledig tid'].filter(Boolean);
+    const top = rigtige.slice(0, 6).map(m => `<li><div><b>${esc(m.t)}</b><span>${esc(KONTEKST[m.k])} · ${m.occ.length} gange · ${tal(m.total / 60 / r.uger)} timer om ugen</span></div></li>`).join('');
+    return `<div class="card ed-start imp"><p class="maerke">Fundet i ${esc(IMP.navn)}</p>
+      <dl class="tal">
+        <div><dt>Mødetimer om ugen</dt><dd>${tal(T.timerUge)}</dd></div>
+        <div><dt>Møder i perioden</dt><dd>${T.brugt}</dd></div>
+        <div><dt>Mødetyper</dt><dd>${rigtige.length}</dd></div>
+      </dl>
+      <fieldset><legend>Hvor langt tilbage</legend><div class="opt">${[9, 13, 17].map(chip).join('')}<button data-a="imp-spring" data-fk="imp-spring" aria-pressed="${IMP.valg.spring}">Spring ferieuger over</button></div></fieldset>
+      <p class="imp-n">Perioden er ${r.uger} uger: uge ${p.ugeNr[0]} til ${p.ugeNr[p.ugeNr.length - 1]}.${p.sprunget.length ? ' Sprunget over, fordi der var under fem mødetimer: uge ' + p.sprunget.join(', ') + '.' : ''}${r.uger < 9 ? ' Filen rækker ikke længere tilbage.' : ''}</p>
+      <p class="imp-n">${fra.length ? 'Ikke taget med: ' + fra.join(', ') + '. ' : ''}${T.blokke ? T.blokke + ' aftaler uden andre deltagere er lagt ind som "ikke et møde". ' : ''}${T.dobbelt ? T.dobbelt + ' dobbeltbookinger tæller begge med.' : ''}${T.udenFolk ? ' Filen har ingen deltagere med. Antallet er sat til fem pr. møde og kan rettes.' : ''}</p>
+      <ul class="ed-liste" style="margin-top:14px">${top}</ul>
+      <p class="imp-n">${rigtige.length > 6 ? 'Og ' + (rigtige.length - 6) + ' til. ' : ''}Mødetypen er et gæt ud fra titel og deltagere. Du kan rette den bagefter.</p>
+      <div class="row"><button class="btn btn-red btn-sm" data-a="imp-brug" data-fk="imp-brug">${n ? (S.fjern === 'imp' ? 'Tryk igen for at erstatte dine ' + n + ' møder' : 'Erstat mine ' + n + ' møder') : 'Læg ind i min profil'}</button><button class="btn btn-ghost btn-sm" data-a="imp-fortryd">Fortryd</button></div>${input}</div>`;
+  }
+  const per = S.egen.periode;
+  return `<div class="card ed-start"><p class="maerke">Hent din kalender</p>
+    <p>${per ? `Profilen bygger på ${esc(per.kilde || 'en kalenderfil')}: ${per.uger} uger, uge ${per.ugeNr[0]} til ${per.ugeNr[per.ugeNr.length - 1]}. Du kan hente en ny fil.` : 'Eksportér kalenderen som fil, og vælg den her. Tidssporet læser .ics fra Outlook, Google og Apple, Googles .zip og CSV fra klassisk Outlook.'} Filen læses kun i denne browser. Intet sendes nogen steder.</p>
+    ${IMP && IMP.fejl ? `<p class="fejl" role="alert">${esc(IMP.fejl)}</p>` : ''}
+    <div class="row" style="margin-top:14px"><button class="btn btn-red btn-sm" data-a="imp-fil" data-fk="imp-fil">${per ? 'Hent en ny fil' : 'Vælg kalenderfil'}</button><button class="btn btn-ghost btn-sm" data-a="imp-hjaelp">Sådan eksporterer du</button></div>${input}</div>`;
+}
 
 /* Start, når alt andet er indlæst. */
 const hot = window.claude && window.claude.hot;
