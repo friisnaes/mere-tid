@@ -3,25 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="version" content="0.2.0">
+<meta name="version" content="0.3.0">
 <title>Tidssporet: kalenderrevision for direktionen | Friisnæs</title>
 <meta name="description" content="Læg to måneders kalender ved siden af mandatet. Se, hvilket job tiden viser, og hvad der kan forkortes, overdrages eller forlades. Prototype med demodata.">
 <meta name="author" content="Thomas Friisnæs">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#111111">
-<link rel="canonical" href="https://friisnaes.github.io/tidssporet/">
+<link rel="manifest" href="manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mere tid">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="canonical" href="https://friisnaes.github.io/mere-tid/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Friisnæs">
 <meta property="og:locale" content="da_DK">
-<meta property="og:url" content="https://friisnaes.github.io/tidssporet/">
+<meta property="og:url" content="https://friisnaes.github.io/mere-tid/">
 <meta property="og:title" content="Tidssporet: kalenderrevision for direktionen">
 <meta property="og:description" content="To måneders kalender ved siden af mandatet. Se, hvilket job tiden viser, og hvad der kan forkortes, overdrages eller forlades.">
 <meta property="og:image" content="https://www.friisnaes.com/og-image.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="https://www.friisnaes.com/favicon.ico" sizes="any">
 <link rel="icon" href="https://www.friisnaes.com/favicon-32.png" type="image/png" sizes="32x32">
-<link rel="apple-touch-icon" href="https://www.friisnaes.com/favicon-apple.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -76,8 +81,9 @@
   .trin .maaler strong{font-weight:500;color:#fff;font-size:14px}
   @media(max-width:700px){.trin button:not([aria-current=step]) span{display:none}.trin button{padding-left:11px;padding-right:11px}.trin .maaler em{display:none}}
   main{max-width:var(--w);margin:0 auto;padding:34px 20px 64px}
-  .fod{max-width:var(--w);margin:0 auto;padding:0 20px 44px;font-size:12.5px;color:var(--txt-3);display:flex;flex-wrap:wrap;gap:6px 18px}
-  .fod button,.fod a{color:var(--txt-2);text-decoration:underline;text-underline-offset:3px;font-size:12.5px}
+  .fod{max-width:var(--w);margin:0 auto;padding:0 20px 44px;font-size:12.5px;color:var(--txt-3);display:flex;flex-wrap:wrap;align-items:center;gap:0 20px}
+  .fod button,.fod a{color:var(--txt-2);text-decoration:underline;text-underline-offset:3px;font-size:12.5px;padding:12px 0}
+  .fod>span{padding:6px 0}
   .fod button:hover,.fod a:hover{color:var(--red-l)}
   #tip{position:fixed;z-index:120;max-width:260px;background:#000;color:#fff;border:1px solid var(--rule-2);padding:7px 10px;font-size:12.5px;line-height:1.35;border-radius:2px;pointer-events:none;opacity:0;transition:opacity .12s}
   #tip.vis{opacity:1}
@@ -98,7 +104,7 @@
   .btn-red{background:var(--red);color:#fff}.btn-red:hover{background:var(--red-l)}
   .btn-ghost{color:var(--txt);border:1px solid var(--rule-2)}.btn-ghost:hover{color:#fff;border-color:var(--txt-3)}
   .btn-sm{padding:8px 14px;font-size:13.5px;min-height:38px}
-  .link{color:var(--txt-2);font-size:13.5px;text-decoration:underline;text-underline-offset:3px}.link:hover{color:var(--red-l)}
+  .link{color:var(--txt-2);font-size:13.5px;text-decoration:underline;text-underline-offset:3px;padding:12px 0;margin:-12px 0}.link:hover{color:var(--red-l)}
   .card{border:1px solid var(--rule);border-radius:3px;padding:20px 22px;background:var(--ink-2);position:relative}
   .opt{display:flex;flex-wrap:wrap;gap:8px}
   .opt button{font-size:14px;color:var(--txt-2);border:1px solid var(--rule-2);border-radius:3px;padding:8px 12px;min-height:38px;text-align:left}
@@ -365,6 +371,75 @@
   .paper .cta a{color:inherit}.paper .cta .btn-ghost{color:var(--off);border-color:rgba(245,244,240,.3)}.paper .cta .btn-ghost:hover{color:#fff;border-color:rgba(245,244,240,.6)}
   .paper .cta .btn{margin:0 8px 8px 0;font-family:var(--sans)}
   .paper .cta :focus-visible{outline-color:var(--red-l)}
+  /* ---------- Forside, den korte udgave og fælles før/efter ---------- */
+  .fp-dag i.fri,.fp-dag i.test{transition-delay:calc(var(--u,0)*70ms)}
+  .fp-dag i.fri:hover,.fp-dag i.test:hover{transition-delay:0s}
+  .fp.foer .fp-dag i.del{border-right-color:transparent}
+  .fp.foer+.fp-forkl .kun-efter{display:none}
+  .kun-e{display:none}.er-efter .kun-e{display:inline}.er-efter .kun-f{display:none}
+  .for .blik{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 18px;font-family:var(--serif);color:#fff;margin:-6px 0 12px}
+  .for .blik b{font-weight:400;font-size:clamp(136px,37vw,248px);line-height:.84;letter-spacing:-.045em;font-variant-numeric:lining-nums}
+  .for .blik span{font-style:italic;font-size:clamp(28px,6.6vw,52px);line-height:1.1;color:var(--red-l)}
+  .for .blik-k{font-size:14.5px;color:var(--txt-2);max-width:470px;margin-bottom:30px}
+  .for .doere+.lead{margin:30px 0 0}
+  .for .blik-k small{display:block;font-size:12.5px;margin-top:4px}
+  .for h1{font-size:clamp(32px,5.8vw,52px)}
+  .doere{display:grid;gap:12px;margin-top:26px}
+  .doer{display:grid;align-content:start;gap:3px;text-align:left;padding:20px 22px 22px;border:1px solid var(--rule-2);border-radius:3px;color:var(--txt);background:var(--ink-2)}
+  .doer small{font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:500;color:var(--txt-2)}
+  .doer b{font-family:var(--serif);font-weight:500;font-size:clamp(25px,3.6vw,31px);line-height:1.15;color:#fff}
+  .doer i{display:block;width:34px;height:2px;background:var(--red);margin:9px 0 7px}
+  .doer span{font-size:14.5px;color:var(--txt-2);max-width:36ch}
+  .doer:hover{border-color:var(--txt-3)}
+  .doer.a{background:var(--red);border-color:var(--red)}
+  .doer.a small,.doer.a span{color:rgba(255,255,255,.92)}
+  .doer.a i{background:#fff}
+  .doer.a:hover{background:#a93226;border-color:#a93226}
+  @media(min-width:680px){.doere{grid-template-columns:1fr 1fr}}
+  @media(max-width:520px){.doer{padding:16px 18px 18px}.doer i{margin:7px 0 5px}.for .blik-k{margin-bottom:24px}.for h1{margin-bottom:0}.for .doere{margin-top:22px}}
+  .fund{list-style:none;margin:14px 0 0;border-top:1px solid var(--rule)}
+  .fund li{display:grid;gap:2px 30px;padding:22px 0 24px;border-bottom:1px solid var(--rule)}
+  .fund b{font-family:var(--serif);font-weight:400;font-size:clamp(46px,11vw,66px);line-height:1;letter-spacing:-.025em;color:#fff;white-space:nowrap;font-variant-numeric:lining-nums}
+  .fund span{font-family:var(--serif);font-style:italic;font-size:19px;color:var(--red-l)}
+  .fund p{color:var(--txt);max-width:540px;margin-top:8px}
+  .fund small{font-size:12.5px;color:var(--txt-2);margin-top:6px}
+  @media(min-width:760px){.fund li{grid-template-columns:330px 1fr}.fund li>b{grid-column:1;grid-row:1/4}.fund li>span,.fund li>p,.fund li>small{grid-column:2}.fund p{margin-top:4px}}
+  .fund-k{margin:10px 0 8px 18px;max-width:640px}.fund-k li{margin-bottom:6px}
+  .fund-k a,.for details p a{color:inherit}
+  .for details.tabel p{max-width:640px}
+  .fund-bro{font-family:var(--serif);font-size:clamp(20px,2.8vw,24px);line-height:1.4;color:#fff;max-width:580px;margin:44px 0 16px}
+  .pang{padding:18px 18px 16px}
+  .pang-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+  .pang-tal{display:flex;align-items:baseline;gap:10px;font-size:14px;color:var(--txt-2)}
+  .pang-tal b{font-family:var(--serif);font-weight:400;font-size:clamp(46px,10vw,62px);line-height:.9;letter-spacing:-.02em;color:#fff;font-variant-numeric:tabular-nums lining-nums;transition:color .6s}
+  .pang.er-efter .pang-tal b{color:var(--red-l)}
+  .for .ov+.doere{margin-top:30px}
+  .mat.let{display:flex;flex-wrap:wrap;gap:0 24px;border-top:1px solid var(--rule);padding-top:14px;margin-top:44px}
+  .mat.let button{display:inline-block;width:auto;padding:10px 0;border:0}
+  .mat.let button b{font-family:var(--sans);font-weight:400;font-size:14px;color:var(--txt-2);text-decoration:underline;text-underline-offset:3px}
+  .mat.let button::after{display:none}
+  .mat.let button:hover b{color:#fff}
+  .kort .opt{margin:6px 0 12px}
+  .kort-hvem{font-size:14px;color:var(--txt-2);max-width:620px}
+  .kp{border-top:1px solid var(--rule-2);margin-top:34px;padding-top:30px}
+  .kp-n{font-size:11px;letter-spacing:.2em;text-transform:uppercase;font-weight:500;color:var(--red-l);margin-bottom:16px}
+  .kp h2{font-size:clamp(25px,4.4vw,36px);font-weight:400;color:#fff;margin-bottom:12px}
+  .kp h2 b{display:block;font-weight:400;font-size:clamp(88px,23vw,156px);line-height:.88;letter-spacing:-.04em;margin-bottom:8px;font-variant-numeric:lining-nums}
+  .kp h2.fri b{color:var(--red-l)}
+  .kp-u{color:var(--txt-2);max-width:560px;margin-bottom:16px}
+  .kp-u b{color:#fff;font-weight:500}
+  .kp-sig{font-family:var(--serif);font-style:italic;font-size:clamp(24px,4.4vw,34px);line-height:1.3;color:#fff;max-width:660px;margin-bottom:16px}
+  .kp-split{display:flex;gap:2px;height:10px;max-width:560px;margin-top:20px}
+  .kp-split i{background:rgba(245,244,240,.82);min-width:2px}.kp-split i.u{background:rgba(245,244,240,.26)}
+  .kp-split-t{display:flex;justify-content:space-between;gap:12px;max-width:560px;font-size:12.5px;color:var(--txt-2);margin:6px 0 14px;font-variant-numeric:tabular-nums}
+  .kp-greb{list-style:none;border-top:1px solid var(--rule)}
+  .kp-greb li{display:grid;grid-template-columns:1fr auto;gap:2px 16px;padding:14px 0;border-bottom:1px solid var(--rule)}
+  .kp-greb small{grid-column:1/-1;font-size:11px;letter-spacing:.16em;text-transform:uppercase;font-weight:500;color:var(--red-l)}
+  .kp-greb b{font-family:var(--serif);font-weight:500;font-size:20px;line-height:1.25;color:#fff}
+  .kp-greb em{font-style:normal;font-family:var(--serif);font-size:20px;color:#fff;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+  .kp-greb span{grid-column:1/-1;font-size:14.5px;color:var(--txt-2)}
+  .kp-cta{border-top:1px solid var(--rule-2);margin-top:34px;padding-top:30px}
+  .kp-cta>p{font-family:var(--serif);font-size:clamp(22px,3.6vw,28px);line-height:1.3;color:#fff;max-width:520px}
   .kun-print{display:none}
   .fod a{color:var(--txt-2)}
   /* ---------- Udskrift og PDF: kun papiret, sort på hvidt ---------- */
@@ -1195,7 +1270,7 @@ const TRIN = [
   { id: 'tyngdekraften', navn: 'Tyngdekraften' },
   { id: 'genopretningen', navn: 'Genopretningen' }
 ];
-const SIDER = { oekonomi: 'Økonomien', onepager: 'One-pager', manual: 'Manual', virksomhed: 'Til virksomheden', individ: 'Til dig som topchef' };
+const SIDER = { kort: 'Den korte udgave', profiler: 'Den dybe udgave', oekonomi: 'Økonomien', onepager: 'One-pager', manual: 'Manual', virksomhed: 'Til virksomheden', individ: 'Til dig som topchef' };
 const PAPERS = {
   tid: ['Tiden viser, hvilket job du faktisk har', 'https://www.friisnaes.com/executive-coaching-2027-tiden-viser-hvilket-job-du-faktisk-har.html'],
   booket: ['Den bookede kalender', 'https://www.friisnaes.com/den-bookede-kalender.html'],
@@ -1311,7 +1386,7 @@ function handlingTekst(g, v) {
 const ordnede = () => M.grupper.slice().sort((a, b) => (a.d === 'nej') - (b.d === 'nej') || b.totalMin - a.totalMin); // fast rækkefølge: størst først
 
 /* ---------- Kalenderaftrykket ---------- */
-function aftryk(mode, p = P, r = R) {
+function aftryk(mode, p = P, r = R, begge = false) {
   const [a0, a1] = p.akse, span = a1 - a0;
   const perDag = Array.from({ length: DAGE }, () => []);
   for (const f of r.forekomster) perDag[f.o.dag].push(f);
@@ -1328,25 +1403,25 @@ function aftryk(mode, p = P, r = R) {
   }
   h += `</div><div class="fp-net" aria-hidden="true">${net}</div>`;
   for (let u = 0; u < UGER; u++) {
-    h += `<div class="fp-uge"><b>${UGE0 + u}</b><div class="fp-dage">`;
+    h += `<div class="fp-uge" style="--u:${u}"><b>${UGE0 + u}</b><div class="fp-dage">`;
     for (let d = 0; d < 5; d++) {
       h += '<div class="fp-dag">';
       for (const { g, o, e } of perDag[u * 5 + d]) {
         const tip = g.t + ' · ' + datoFor(o.dag) + ' · ' + klok(o.start) + '–' + klok(o.start + o.min);
         if (e.status === 'nej') h += seg(o.start, o.min, 'nej', tip + ' · tæller ikke med');
-        else if (mode === 'foer' || e.status === 'behold') h += seg(o.start, o.min, '', tip);
-        else if (e.status === 'kortere') h += seg(o.start, e.min, '', tip) + seg(o.start + e.min, o.min - e.min, 'fri', tip + ' · forkortet');
-        else h += seg(o.start, o.min, e.status === 'test' ? 'test' : 'fri', tip + (e.status === 'test' ? ' · afprøves uden dig' : ' · frigjort'));
+        else if ((mode === 'foer' && !begge) || e.status === 'behold') h += seg(o.start, o.min, '', tip);
+        else if (e.status === 'kortere') h += seg(o.start, e.min, 'del', tip) + seg(o.start + e.min, o.min - e.min, 'fri', tip + ' · kan forkortes');
+        else h += seg(o.start, o.min, e.status === 'test' ? 'test' : 'fri', tip + (e.status === 'test' ? ' · afprøves uden dig' : ' · kan frigøres'));
       }
       h += '</div>';
     }
     h += '</div></div>';
   }
   h += '</div><div class="fp-forkl"><span><i></i>Møde</span>';
-  if (mode === 'efter') h += '<span><i class="fri"></i>Frigjort</span><span><i class="test"></i>Afprøves</span>';
+  if (mode === 'efter' || begge) h += '<span class="kun-efter"><i class="fri"></i>Frigjort</span><span class="kun-efter"><i class="test"></i>Afprøves</span>';
   h += '<span><i class="nej"></i>Rejse og privat</span></div>';
-  h += `<details class="tabel"><summary>Vis ugerne som tal</summary><table><tr><th>Uge</th><th>Mødetimer</th>${mode === 'efter' ? '<th>Efter</th>' : ''}</tr>`;
-  for (let u = 0; u < UGER; u++) h += `<tr><td>${UGE0 + u}</td><td>${tal(r.ugeFoer[u] / 60)}</td>${mode === 'efter' ? '<td>' + tal(r.ugeEfter[u] / 60) + '</td>' : ''}</tr>`;
+  h += `<details class="tabel"><summary>Vis ugerne som tal</summary><table><tr><th>Uge</th><th>Mødetimer</th>${mode === 'efter' || begge ? '<th>Efter</th>' : ''}</tr>`;
+  for (let u = 0; u < UGER; u++) h += `<tr><td>${UGE0 + u}</td><td>${tal(r.ugeFoer[u] / 60)}</td>${mode === 'efter' || begge ? '<td>' + tal(r.ugeEfter[u] / 60) + '</td>' : ''}</tr>`;
   return h + '</table></details>';
 }
 const skift = (felt, vaerdi) => `<div class="skift" role="group" aria-label="Vis kalenderen før eller efter">
@@ -1382,25 +1457,157 @@ const MATERIALER = [
   ['virksomhed', 'Til virksomheden', 'Kalenderrevision for hele direktionen: hvad virksomheden får.'],
   ['individ', 'Til dig som topchef', 'Det, du selv får ud af 90 minutter.']
 ];
-function vStart() {
-  const tomEgen = S.p === 'egen' && !M.grupper.length;
-  const hp = tomEgen ? PROFILER[0] : P, hr = tomEgen ? resultatFor(PROFILER[0].id).r : R;
+/* Det, konkrete analyser har vist. Kun tal, der kan føres tilbage til en navngiven kilde. */
+const FUND = [
+  ['8 af 23', 'En tredjedel af mødetiden er uproduktiv.', 'Ledere sidder i gennemsnit 23 timer om ugen i møder. Otte af dem er uproduktive, når forskningen gøres op.', 'Rogelberg, Harvard Business Review, 2019'],
+  ['30 eller 15', 'Topcheferne siger det selv.', 'Da de gennemgik deres egne tal, erkendte de, at et møde på en time ofte kunne klares på 30 minutter. Eller på 15.', 'Porter og Nohria, Harvard Business Review, 2018'],
+  ['79 mod 56', 'Men egne møder dømmes mildest.', 'I en rundspørge blandt over 1.300 ledere kaldte 79 % de møder, de selv indkalder, meget produktive. 56 % sagde det samme om de andres.', 'Rogelberg, Harvard Business Review, 2019'],
+  ['300.000', 'Og ét møde er aldrig kun ét møde.', 'Ét ugentligt direktionsmøde kostede deltagerne 7.000 timer om året. Talt med alle de møder, organisationen holdt for at forberede det, blev det til 300.000.', 'Mankins, Brahm og Caimi, Harvard Business Review, 2014']
+];
+const doere = () => `<div class="doere">
+      <button class="doer a" data-a="side" data-s="kort"><small>2 minutter</small><b>Vis mig pointen</b><i aria-hidden="true"></i><span>Én direktørs kalender i fem billeder. Før og efter.</span></button>
+      <button class="doer" data-a="side" data-s="profiler"><small>20 minutter</small><b>Lad mig grave dybt</b><i aria-hidden="true"></i><span>Alle møder, roller og tal. Seks profiler, din egen kalender og økonomien.</span></button>
+    </div>`;
+
+/* Tal, der tæller op eller ned, når før og efter skifter. Uden bevægelse sættes tallet med det samme. */
+const rolig = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+function tael(el, fra, til, ms, dec = 1) {
+  if (!el) return;
+  if (rolig()) { el.textContent = tal(til, dec); return; }
+  const t0 = performance.now();
+  const trin = nu => {
+    const k = Math.min(1, (nu - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = tal(fra + (til - fra) * e, dec);
+    if (k < 1) requestAnimationFrame(trin);
+  };
+  requestAnimationFrame(trin);
+}
+/* Før og efter skifter uden at tegne siden om, så blokkene kan glide fra fyldt til ramme. */
+function saetAftryk(felt, v) {
+  S[felt] = v;
+  const knapper = [...document.querySelectorAll(`[data-a="saet"][data-f="${felt}"]`)];
+  for (const b of knapper) b.setAttribute('aria-pressed', String(b.dataset.v === v));
+  const rod = knapper[0] && knapper[0].closest('.card, .paper');
+  if (!rod) return;
+  const fp = rod.querySelector('.fp');
+  if (fp) { fp.classList.toggle('foer', v === 'foer'); fp.classList.toggle('efter', v === 'efter'); }
+  rod.classList.toggle('er-efter', v === 'efter');
+  const t = rod.querySelector('[data-hero="tal"]');
+  if (t) tael(t, Number(t.dataset[v === 'efter' ? 'foer' : 'efter']), Number(t.dataset[v]), 900);
+  gem();
+}
+/* Forsidens kalender skifter én gang fra før til efter, når den er rullet ind i billedet. */
+let aftrykVist = false, aftrykVagt = null;
+function startForside() {
+  const kort = $('.pang');
+  if (!kort || aftrykVist || rolig() || S.fp0 !== 'foer' || !('IntersectionObserver' in window)) return;
+  if (aftrykVagt) aftrykVagt.disconnect();
+  aftrykVagt = new IntersectionObserver(es => {
+    if (!es.some(e => e.isIntersecting)) return;
+    aftrykVagt.disconnect(); aftrykVist = true;
+    setTimeout(() => { if (!S.side && S.trin === 0 && S.fp0 === 'foer' && document.contains(kort)) saetAftryk('fp0', 'efter'); }, 700);
+  }, { threshold: 0.45 });
+  aftrykVagt.observe(kort);
+}
+
+function vForside() {
+  const hp = PROFILER[0], hr = resultatFor(hp.id).r, x = eksempler(), efter = S.fp0 === 'efter';
+  const foerT = prUge(hr.basisMin), efterT = prUge(hr.basisMin - hr.frigjort);
+  return `<section class="for">
+    <p class="step-kicker">Kalenderrevision for direktionen</p>
+    <p class="blik"><b>37</b><span>møder om ugen.</span></p>
+    <p class="blik-k">Gennemsnittet for 27 topchefer, fulgt kvarter for kvarter i 13 uger. Møderne fyldte 72 % af deres arbejdstid. <small>Porter og Nohria, Harvard Business Review, 2018.</small></p>
+    <h1>Mere tid <em>til det, du blev ansat til.</em></h1>
+    ${doere()}
+    <p class="lead">Tidssporet lægger to måneders kalender ved siden af mandatet. I seks eksempler bliver ${tal(x.tmin, 0)} til ${tal(x.tmax, 0)} timer om ugen fri.</p>
+
+    <h2 class="mellem">Det har analyserne vist</h2>
+    <ol class="fund">${FUND.map(f => `<li><b>${f[0]}</b><span>${f[1]}</span><p>${f[2]}</p><small>${f[3]}</small></li>`).join('')}</ol>
+    <details class="tabel"><summary>Kilder og forbehold</summary><ul class="fund-k">
+      <li>Porter, M.E. &amp; Nohria, N. (2018). <a href="https://hbr.org/2018/07/how-ceos-manage-time">How CEOs Manage Time</a>. Harvard Business Review. 27 topchefer i store virksomheder, registreret i 13 uger.</li>
+      <li>Rogelberg, S.G. (2019). Why Your Meetings Stink, and What to Do About It. Harvard Business Review. De 79 og 56 % er fra en rundspørge blandt over 1.300 ledere.</li>
+      <li>Mankins, M., Brahm, C. &amp; Caimi, G. (2014). Your Scarcest Resource. Harvard Business Review. Bain &amp; Companys opgørelse af mødetiden i én stor virksomhed.</li>
+    </ul><p>Tallene er gennemsnit, en rundspørge og ét eksempel fra store virksomheder. De viser et mønster. De siger ikke noget om din kalender.</p></details>
+
+    <p class="fund-bro">Gennemsnit siger ikke noget om din uge. Det gør kalenderen. Sådan ser to måneder ud hos én direktør.</p>
+    <div class="card pang${efter ? ' er-efter' : ''}">
+      <div class="pang-top"><p class="pang-tal"><b data-hero="tal" data-foer="${foerT.toFixed(2)}" data-efter="${efterT.toFixed(2)}">${tal(efter ? efterT : foerT)}</b><span>mødetimer om ugen</span></p>${skift('fp0', S.fp0)}</div>
+      ${aftryk(S.fp0, hp, hr, true)}
+      <p class="hero-fod"><span class="kun-f">Konstrueret eksempel: administrerende direktør i en medicovirksomhed. Hver stribe er en arbejdsdag fra kl. ${String(hp.akse[0] / 60).padStart(2, '0')} til ${hp.akse[1] / 60}.</span><span class="kun-e">De røde rammer er tid, der bliver fri: <b>${tU(hr.frigjort)} timer om ugen</b>. Det er ${pct(hr.frigjort, hr.basisMin)} % af mødetiden.</span></p>
+    </div>
+
+    <h2 class="mellem">Sådan virker det</h2>
+    <ol class="ov">
+      <li><span class="n">1</span><div><b>Læg to måneder ind</b><span>Din egen kalender, eller en af seks konstruerede.</span></div></li>
+      <li><span class="n">2</span><div><b>Sortér møderne</b><span>Skal, måske eller behøver ikke. Og hvilken rolle du har i hvert møde.</span></div></li>
+      <li><span class="n">3</span><div><b>Se, hvad der kan flyttes</b><span>Kortere, sjældnere, overdraget eller på skrift. Med det, de andre mister, hvis du går.</span></div></li>
+    </ol>
+    ${doere()}
+    <div class="mat let">${MATERIALER.map(m => `<button data-a="side" data-s="${m[0]}"><b>${m[1]}</b></button>`).join('')}</div>
+    <p class="note">Prototype. De seks kalendere er konstruerede. Ingen virkelige personer eller virksomheder. Rammen er fra paperet <a href="${PAPERS.tid[1]}">${PAPERS.tid[0]}</a>.</p>
+  </section>`;
+}
+
+/* ---------- Den korte udgave: én kalender, fem billeder ---------- */
+function vKort() {
+  if (P.egen && (!M.grupper.length || R.usorteretMin >= R.basisMin)) { S.p = PROFILER[0].id; opdater(); }
+  const u = arbejdsuge(), js = jobSaetning(M, R), uden = pct(R.udenfor.foer, R.basisMin), ki = kerneIdx();
+  const egenKlar = S.egen.moeder.length && (() => { const e = resultatFor('egen').r; return e.basisMin > 0 && e.usorteretMin < e.basisMin; })();
+  const valg = PROFILER.map(p => [p.id, p.rolle]).concat(egenKlar ? [['egen', 'Din egen']] : [])
+    .map(x => `<button data-a="kort-p" data-p="${x[0]}" data-fk="kp-${x[0]}" aria-pressed="${P.id === x[0]}">${esc(x[1])}</button>`).join('');
+  const greb = M.grupper.filter(g => R.grupper[g.id].spar > 0).sort((a, b) => R.grupper[b.id].spar - R.grupper[a.id].spar).slice(0, 3);
+  const timepris = S.oek.loen / (u * S.oek.uger), friAar = prUge(R.frigjort) * S.oek.uger;
+  return `<section class="kort">
+    <p class="step-kicker">Den korte udgave <b>· to minutter</b></p>
+    <h1>Én kalender. <em>Fem billeder.</em></h1>
+    <div class="opt" role="group" aria-label="Vælg direktør">${valg}</div>
+    <p class="kort-hvem">${esc(P.hvem)}${P.egen ? '' : ' <span class="demo">Konstrueret</span>'}</p>
+
+    <article class="kp"><p class="kp-n">1 · To måneder</p>
+      <h2><b>${tU(R.basisMin)}</b>mødetimer om ugen.</h2>
+      <p class="kp-u">Møderne fyldte ${pct(prUge(R.basisMin), u)} % af arbejdsugen. Til alt det andet var der ${tal(R.fokusFoer / UGER)} sammenhængende blokke à 90 minutter om ugen.</p>
+      <div class="card">${aftryk('foer')}</div></article>
+
+    <article class="kp"><p class="kp-n">2 · Det, tiden viser</p>
+      ${js ? `<p class="kp-sig">Hvis kalenderen var det eneste bevis, ville man tro, at jobbet primært var at ${esc(js.tekst)}.</p>` : ''}
+      ${ki.length ? `<p class="kp-u">Mandatet nævner noget andet først: ${esc(kerneNavn(ki[0]))}.</p>
+      <div class="kp-split" role="img" aria-label="${100 - uden} procent af mødetiden lå i rollekernen, ${uden} procent uden for"><i style="width:${100 - uden}%"></i><i class="u" style="width:${uden}%"></i></div>
+      <p class="kp-split-t"><span>I rollekernen ${100 - uden} %</span><span>Uden for ${uden} %</span></p>
+      <p class="kp-u"><b>${uden} %</b> af mødetiden lå uden for de bidrag, rollen kræver. Tid er evidens for adfærd. Ikke bevis for kvalitet.</p>` : ''}</article>
+
+    <article class="kp"><p class="kp-n">3 · Det, der kan flyttes</p>
+      <h2 class="fri"><b>${tU(R.frigjort)}</b>timer om ugen kan frigøres.</h2>
+      <p class="kp-u">Det er ${pct(R.frigjort, R.basisMin)} % af mødetiden. De møder, hvor rollen ikke kan udfyldes af andre, er ikke rørt. De røde rammer er tid, der bliver fri.</p>
+      <div class="card">${aftryk('efter')}</div></article>
+
+    <article class="kp"><p class="kp-n">4 · De tre største greb</p>
+      ${greb.length ? `<ul class="kp-greb">${greb.map(g => `<li><small>${esc(HANDLING[V[g.id].h])}</small><b>${esc(g.t)}</b><em>${tU(R.grupper[g.id].spar)} t</em><span>${esc(handlingTekst(g, V[g.id]))}${V[g.id].ef ? ' · de andre mister ' + EFFEKT[V[g.id].ef].navn.toLowerCase() : ''}</span></li>`).join('')}</ul>
+      <p class="kp-u" style="margin-top:14px">Timer om ugen. Ved hvert greb står, hvad de andre mister, hvis du ikke er der.</p>` : '<p class="kp-u">Der er ikke valgt nogen ændringer endnu.</p>'}</article>
+
+    <article class="kp"><p class="kp-n">5 · Det, tiden er værd</p>
+      <h2><b>${heltal(friAar)}</b>timer om året.</h2>
+      <p class="kp-u">Det svarer til ${tal(friAar / u)} arbejdsuger. Ved en årsløn på ${tal(S.oek.loen / 1e6, 1)} mio. kr. er det ${kr(friAar * timepris)} i kapacitet. Lønnen er den samme. Tiden er flyttet.</p></article>
+
+    <div class="kp-cta">
+      <p>Det var én kalender. Den næste kan være din egen.</p>
+      <div class="row">
+        <button class="btn btn-red" data-a="profil" data-p="egen" data-t="${S.egen.moeder.length ? 2 : 1}">Prøv med din egen</button>
+        <button class="btn btn-ghost" data-a="trin" data-t="5">Se hele analysen</button>
+        <a class="btn btn-ghost" href="${SAMTALE}">Aftal en 20-minutters samtale</a>
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ---------- Den dybe udgave: vælg en kalender ---------- */
+function vProfiler() {
   const firmaer = Object.keys(VIRKSOMHEDER).map(f => `<div class="firma"><p class="firma-h"><b>${VIRKSOMHEDER[f].navn}</b>${esc(VIRKSOMHEDER[f].linje)}</p>
       <div class="profiler">${PROFILER.filter(p => p.firma === f).map(profilKort).join('')}</div></div>`).join('');
-  const n = S.egen.moeder.length, efter = S.fp0 === 'efter';
+  const n = S.egen.moeder.length;
   return `<section>
-    <p class="step-kicker">Kalenderrevision for direktionen <b>· prototype</b></p>
-    <h1>Kalenderen er ikke problemet. <em>Den er evidensen.</em></h1>
-    <p class="lead">Læg to måneders kalender ved siden af mandatet. Se, hvilket job tiden viser. Og hvad der kan fravælges, forkortes eller flyttes.</p>
-    <div class="card hero">
-      <div class="hero-top"><p><b>${esc(pTitel(hp))}</b> · uge ${UGE0}–${UGE0 + UGER - 1} · 45 arbejdsdage · ${hp.egen ? 'din egen kalender' : '<span class="demo">Demodata</span>'}</p>${skift('fp0', S.fp0)}</div>
-      ${aftryk(S.fp0, hp, hr)}
-      <p class="hero-fod">${efter
-      ? `<b>${tU(hr.frigjort)} timer om ugen</b> kan frigøres. Det er ${pct(hr.frigjort, hr.basisMin)} % af mødetiden. Blokke à 90 minutter: fra ${tal(hr.fokusFoer / UGER)} til ${tal(hr.fokusEfter / UGER)} om ugen.`
-      : `Hver stribe er en arbejdsdag fra kl. ${String(hp.akse[0] / 60).padStart(2, '0')} til ${hp.akse[1] / 60}. Faste møder står som lodrette søjler. <b>${tU(hr.basisMin)} mødetimer om ugen.</b> Tryk "Efter" for at se, hvad der kan frigøres.`}</p>
-    </div>
-    <h2 class="mellem">Seks direktører i tre virksomheder</h2>
-    <p class="under">Finans, medico og tech. 500 til 1.500 ansatte. Alle er konstruerede, og hver kalender er sorteret på forhånd, så analysen kan ses med det samme. Alt kan rettes.</p>
+    <p class="step-kicker">Den dybe udgave <b>· vælg en kalender</b></p>
+    <h1>Seks direktører. <em>Og din egen.</em></h1>
+    <p class="hint">Finans, medico og tech. 500 til 1.500 ansatte. Alle er konstruerede, og hver kalender er sorteret på forhånd, så analysen kan ses med det samme. Alt kan rettes.</p>
     ${firmaer}
     <div class="firma"><p class="firma-h"><b>Din egen</b>En tom profil, du selv udfylder</p>
       <div class="profiler"><article class="card profil egen-kort${S.p === 'egen' ? ' valgt' : ''}">
@@ -1418,7 +1625,8 @@ function vStart() {
     </ol>
     <h2 class="mellem">Materialer</h2>
     <div class="mat">${MATERIALER.map(m => `<button data-a="side" data-s="${m[0]}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join('')}</div>
-    <p class="note">I den færdige udgave indlæser direktøren sin egen kalender som fil. Den behandles kun i browseren, og intet sendes nogen steder. Prototypen bruger konstruerede kalendere og en tom profil til indtastning. Rammen er fra paperet <a href="${PAPERS.tid[1]}">${PAPERS.tid[0]}</a>.</p>
+    <p class="note">I den færdige udgave indlæser direktøren sin egen kalender som fil. Den behandles kun i browseren, og intet sendes nogen steder. Prototypen bruger konstruerede kalendere og en tom profil til indtastning.</p>
+    <div class="row"><button class="btn btn-ghost btn-sm" data-a="side" data-s="kort">Den korte udgave</button><button class="btn btn-ghost btn-sm" data-a="trin" data-t="0">Forside</button></div>
   </section>`;
 }
 
@@ -1762,7 +1970,7 @@ function vGenopretningen() {
 
       <h3>Kalenderaftrykket</h3>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px"><p class="u" style="margin:0">De røde rammer er tid, der bliver luft.</p>${skift('fp', S.fp)}</div>
-      ${aftryk(S.fp)}
+      ${aftryk(S.fp, P, R, true)}
 
       <h3>Mødetyperne: hvad kan fravælges</h3>
       <p class="u">Sort er det, der bliver. Rødt er det, der frigøres. Timer om ugen.</p>
@@ -1823,7 +2031,7 @@ function vGenopretningen() {
         <li>Mankins, M., Brahm, C. &amp; Caimi, G. (2014). Your Scarcest Resource. Harvard Business Review. Ét ledelsesmødes skygge i organisationen.</li>
       </ul>
     </div>
-    <div class="row"><button class="btn btn-ghost" data-a="trin" data-t="4">Tilbage</button>${UDSKRIFT ? '<button class="btn btn-ghost" data-a="print">Udskriv eller gem som PDF</button>' : ''}<button class="btn btn-ghost" data-a="kopi" data-i="alt" data-fk="kopialt">Kopiér beretningen</button><button class="btn btn-ghost" data-a="side" data-s="oekonomi">Økonomien</button><button class="btn btn-ghost" data-a="trin" data-t="0">Skift profil</button></div>
+    <div class="row"><button class="btn btn-ghost" data-a="trin" data-t="4">Tilbage</button>${UDSKRIFT ? '<button class="btn btn-ghost" data-a="print">Udskriv eller gem som PDF</button>' : ''}<button class="btn btn-ghost" data-a="kopi" data-i="alt" data-fk="kopialt">Kopiér beretningen</button><button class="btn btn-ghost" data-a="side" data-s="oekonomi">Økonomien</button><button class="btn btn-ghost" data-a="side" data-s="kort">Den korte udgave</button><button class="btn btn-ghost" data-a="side" data-s="profiler">Skift profil</button></div>
   </section>`;
 }
 function beretning() {
@@ -1838,9 +2046,11 @@ function menuHtml() {
   const n = S.egen.moeder.length;
   return `<div class="menu-in">
     <div class="menu-top"><span class="brand">Fr<em>ii</em>snæs</span><button class="menu-knap" data-a="luk"><span>Luk</span><span class="mk luk" aria-hidden="true"><i></i><i></i></span></button></div>
-    <h2>Analysen</h2>
+    <h2>Tidssporet</h2>
     <div class="menu-l">
-      <button data-a="trin" data-t="0"${!S.side && S.trin === 0 ? ' aria-current="page"' : ''}>Profilerne<small>Seks direktører i finans, medico og tech</small></button>
+      <button data-a="trin" data-t="0"${!S.side && S.trin === 0 ? ' aria-current="page"' : ''}>Forside</button>
+      <button data-a="side" data-s="kort"${S.side === 'kort' ? ' aria-current="page"' : ''}>Den korte udgave<small>Én kalender, fem billeder. To minutter.</small></button>
+      <button data-a="side" data-s="profiler"${S.side === 'profiler' ? ' aria-current="page"' : ''}>Den dybe udgave<small>Seks direktører i finans, medico og tech. Og din egen.</small></button>
       <button data-a="trin" data-t="5">${esc(pTitel(P))}<small>Den valgte profil: analysen af to måneder</small></button>
       ${P.egen ? '' : `<button data-a="profil" data-p="egen" data-t="${n ? 2 : 1}">Din egen profil<small>${n ? n + ' møder lagt ind' : 'Tom. Du udfylder den selv.'}</small></button>`}
     </div>
@@ -1869,16 +2079,17 @@ function lukMenu(fokus) {
 
 function vis(fokus) {
   opdater();
-  $('#app').innerHTML = S.side ? SIDE_VIS[S.side]() : [vStart, vRollekernen, vTidssporet, vMisforholdet, vTyngdekraften, vGenopretningen][S.trin]();
+  $('#app').innerHTML = S.side ? SIDE_VIS[S.side]() : [vForside, vRollekernen, vTidssporet, vMisforholdet, vTyngdekraften, vGenopretningen][S.trin]();
   const nav = $('#trin'), iTrin = !S.side && S.trin > 0;
   nav.hidden = !iTrin;
   nav.innerHTML = '<div class="trin-in">' + TRIN.slice(1).map((t, i) => `<button data-a="trin" data-t="${i + 1}" ${S.trin === i + 1 ? 'aria-current="step"' : ''}><b>${i + 1}</b><span>${t.navn}</span></button>`).join('') +
     `<div class="maaler"><em style="font-style:normal">Frigjort</em><strong>${pct(R.frigjort, R.basisMin)} %</strong></div></div>`;
   const prot = '<span>Prototype med konstruerede kalendere. Ingen virkelige personer eller virksomheder.</span>' + (UDSKRIFT ? '<a href="https://www.friisnaes.com/">friisnaes.com</a>' : '');
-  $('#fod').innerHTML = !iTrin ? prot + (S.side ? '<button data-a="trin" data-t="0">Til profilerne</button>' : '')
-    : P.egen ? `<button data-a="trin" data-t="0">Skift profil</button><button data-a="ryd">Ryd sorteringen</button><button data-a="egen-ryd" data-fk="egen-ryd">${S.fjern === 'alt' ? 'Tryk igen for at slette din profil' : 'Slet min profil'}</button><button data-a="side" data-s="manual">Manual</button>`
-      : `<button data-a="trin" data-t="0">Skift profil</button><button data-a="nulstil">Nulstil eksemplet</button><button data-a="ryd">Ryd sorteringen og prøv selv</button><button data-a="kilder">Metode og kilder</button><button data-a="side" data-s="manual">Manual</button>`;
+  $('#fod').innerHTML = !iTrin ? prot + (S.side ? '<button data-a="trin" data-t="0">Forside</button>' + (S.side === 'profiler' ? '' : '<button data-a="side" data-s="profiler">Profilerne</button>') : '')
+    : P.egen ? `<button data-a="side" data-s="profiler">Skift profil</button><button data-a="ryd">Ryd sorteringen</button><button data-a="egen-ryd" data-fk="egen-ryd">${S.fjern === 'alt' ? 'Tryk igen for at slette din profil' : 'Slet min profil'}</button><button data-a="side" data-s="manual">Manual</button>`
+      : `<button data-a="side" data-s="profiler">Skift profil</button><button data-a="nulstil">Nulstil eksemplet</button><button data-a="ryd">Ryd sorteringen og prøv selv</button><button data-a="kilder">Metode og kilder</button><button data-a="side" data-s="manual">Manual</button>`;
   if (S.side === 'oekonomi') opdaterOek();
+  if (!S.side && S.trin === 0) startForside();
   if (fokus) { const el = [...document.querySelectorAll('[data-fk]')].find(x => x.dataset.fk === fokus); if (el) el.focus({ preventScroll: true }); }
   gem();
 }
@@ -1910,6 +2121,8 @@ document.addEventListener('click', e => {
   if (a === 'profil') { lukMenu(); S.p = el.dataset.p; S.i = 0; S.aaben = null; S.fane = 'sorter'; S.flere = false; S.liste = false; return gaaTil(Number(el.dataset.t)); }
   if (a === 'print') { vis(); return window.print(); }
   if (a === 'hop') { const m = document.getElementById(el.dataset.til); if (m) m.scrollIntoView({ block: 'start' }); return; }
+  if (a === 'saet' && (el.dataset.f === 'fp0' || el.dataset.f === 'fp')) return saetAftryk(el.dataset.f, el.dataset.v);
+  if (a === 'kort-p') { S.p = el.dataset.p; S.i = 0; S.aaben = null; return vis(fk); }
   if (a === 'saet') { S[el.dataset.f] = el.dataset.v; if (el.dataset.f === 'liste' || el.dataset.f === 'flere') S[el.dataset.f] = !!el.dataset.v; return vis(fk); }
   if (a === 'skridt') { const n = M.grupper.length; S.i = (S.i + Number(el.dataset.v) + n) % n; return vis(fk); }
   if (a === 'gaa') { S.i = Number(el.dataset.i); vis(); return $('.sk').scrollIntoView({ block: 'start' }); }
@@ -2109,6 +2322,7 @@ function start(data) {
   if (data && typeof data === 'object' && data.v === 2) S = Object.assign(S, data);
   else hent();
   rens();
+  S.fp0 = 'foer';
   if (location.hash) { const n = fraHash(); S.side = n.side; if (!n.side) S.trin = n.trin; }
   vis();
 }
@@ -2252,7 +2466,7 @@ function vOekonomi() {
       <p>Brug jeres egne tal. Linjen går fra 1 til 10 mio. kr.</p>
       <p class="u" style="margin-top:14px">Metoden følger paperet <a href="${PAPERS.regn[1]}">${PAPERS.regn[0]}</a>. Bains tal er fra Mankins, Brahm og Caimi (2014), Your Scarcest Resource, Harvard Business Review.</p>
     </div>
-    <div class="row">${printKnap()}<button class="btn btn-ghost btn-sm" data-a="trin" data-t="0">Til profilerne</button><button class="btn btn-ghost btn-sm" data-a="side" data-s="virksomhed">Til virksomheden</button></div>
+    <div class="row">${printKnap()}<button class="btn btn-ghost btn-sm" data-a="side" data-s="profiler">Til profilerne</button><button class="btn btn-ghost btn-sm" data-a="side" data-s="virksomhed">Til virksomheden</button></div>
   </section>`;
 }
 
@@ -2295,7 +2509,7 @@ function vOnepager() {
       <p>Mål igen, og læg de to aftryk ved siden af hinanden.</p>
       <p class="u" style="margin-top:16px">Tid er evidens for adfærd. Ikke bevis for kvalitet. · Thomas Friisnæs · friisnaes.com</p>
     </div>
-    <div class="row">${printKnap()}${kopiKnap('#doc', 'Kopiér one-pageren')}<button class="btn btn-ghost btn-sm" data-a="side" data-s="manual">Den fulde manual</button><button class="btn btn-ghost btn-sm" data-a="trin" data-t="0">Til profilerne</button></div>
+    <div class="row">${printKnap()}${kopiKnap('#doc', 'Kopiér one-pageren')}<button class="btn btn-ghost btn-sm" data-a="side" data-s="manual">Den fulde manual</button><button class="btn btn-ghost btn-sm" data-a="side" data-s="profiler">Til profilerne</button></div>
   </section>`;
 }
 
@@ -2356,6 +2570,7 @@ function vManual() {
       <p class="p-kicker">Tidssporet · manual</p>
       <h2>En kalenderrevision i fem trin</h2>
       <p>Tidssporet lægger to måneders kalender ved siden af det, rollen kræver af dig. Det viser, hvilket job tiden beskriver, og hvad der kan forkortes, overdrages eller forlades. Rammen hedder Fra mandat til tid og har fem trin: Rollekernen, Tidssporet, Misforholdet, Tyngdekraften og Genopretningen.</p>
+      <p>Der er to indgange. Den korte udgave viser pointen på fem billeder af én kalender. Den dybe udgave er hele revisionen, som manualen beskriver. De bygger på de samme tal, så en ændring i den ene kan ses i den anden.</p>
       <div class="indh" aria-label="Indhold">${afsnit.map((a, i) => `<button data-a="hop" data-til="m-${i}">${a}</button>`).join('')}</div>
 
       ${h(0)}
@@ -2452,7 +2667,7 @@ function vManual() {
         <li>${UDSKRIFT ? 'Beretningen, beregnerens tal, manualen, one-pageren og de to pitch kan udskrives eller gemmes som PDF. Alt kan også kopieres som tekst.' : 'Beretningen kan kopieres som tekst. Udskrift kommer med den færdige udgave.'}</li>
       </ul>
     </div>
-    <div class="row">${printKnap()}${kopiKnap('#doc', 'Kopiér manualen')}<button class="btn btn-ghost btn-sm" data-a="side" data-s="onepager">One-pager</button><button class="btn btn-ghost btn-sm" data-a="trin" data-t="0">Til profilerne</button></div>
+    <div class="row">${printKnap()}${kopiKnap('#doc', 'Kopiér manualen')}<button class="btn btn-ghost btn-sm" data-a="side" data-s="onepager">One-pager</button><button class="btn btn-ghost btn-sm" data-a="side" data-s="profiler">Til profilerne</button></div>
   </section>`;
 }
 
@@ -2529,7 +2744,7 @@ Jeg viser gerne prototypen på 20 minutter.
 
 Thomas Friisnæs</pre></div>
     </div>
-    <div class="row">${printKnap()}${kopiKnap('#doc', 'Kopiér hele siden')}<button class="btn btn-ghost btn-sm" data-a="side" data-s="individ">Til dig som topchef</button><button class="btn btn-ghost btn-sm" data-a="trin" data-t="0">Til profilerne</button></div>
+    <div class="row">${printKnap()}${kopiKnap('#doc', 'Kopiér hele siden')}<button class="btn btn-ghost btn-sm" data-a="side" data-s="individ">Til dig som topchef</button><button class="btn btn-ghost btn-sm" data-a="side" data-s="profiler">Til profilerne</button></div>
   </section>`;
 }
 
@@ -2558,7 +2773,7 @@ function vIndivid() {
       <div class="pt-wrap"><table class="pt">
         <thead><tr><th scope="col">Profil</th><th scope="col">Før</th><th scope="col">Efter</th><th scope="col">Frigjort</th></tr></thead>
         <tbody>${raekker6}</tbody></table></div>
-      <p style="margin-top:12px"><button class="btn btn-ghost btn-sm" data-a="trin" data-t="0">Se de seks analyser</button></p>
+      <p style="margin-top:12px"><button class="btn btn-ghost btn-sm" data-a="side" data-s="kort">Se pointen på to minutter</button> <button class="btn btn-ghost btn-sm" data-a="side" data-s="profiler">Se de seks analyser</button></p>
 
       <h3>Tallet for dig</h3>
       <p>Med ${OEK_STD.moede} mødetimer om ugen svarer ${OEK_STD.x} % til ${heltal(a.fri)} timer om året. Det er ${tal(a.friUger)} arbejdsuger. Hvad de er værd, afhænger af, hvad du bruger dem til.</p>
@@ -2597,16 +2812,20 @@ Tag to måneders kalender med, så ser vi på den sammen.
 
 Thomas Friisnæs</pre></div>
     </div>
-    <div class="row">${printKnap()}${kopiKnap('#doc', 'Kopiér hele siden')}<button class="btn btn-ghost btn-sm" data-a="side" data-s="virksomhed">Til virksomheden</button><button class="btn btn-ghost btn-sm" data-a="trin" data-t="0">Til profilerne</button></div>
+    <div class="row">${printKnap()}${kopiKnap('#doc', 'Kopiér hele siden')}<button class="btn btn-ghost btn-sm" data-a="side" data-s="virksomhed">Til virksomheden</button><button class="btn btn-ghost btn-sm" data-a="side" data-s="profiler">Til profilerne</button></div>
   </section>`;
 }
 
-const SIDE_VIS = { oekonomi: vOekonomi, onepager: vOnepager, manual: vManual, virksomhed: vVirksomhed, individ: vIndivid };
+const SIDE_VIS = { kort: vKort, profiler: vProfiler, oekonomi: vOekonomi, onepager: vOnepager, manual: vManual, virksomhed: vVirksomhed, individ: vIndivid };
 
 /* Start, når alt andet er indlæst. */
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => S);
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
+/* Udgaven på GitHub Pages kan lægges på telefonens startskærm som app. Siden gemmes, så den kan åbne uden net. */
+if (UDSKRIFT && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* siden virker også uden */ }); });
+}
 </script>
 </body>
 </html>
