@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="version" content="0.5.0">
+<meta name="version" content="0.5.1">
 <title>Tidssporet · udgave uden internet | Friisnæs</title>
 <meta name="description" content="Hvis jeg kun så din kalender, hvilket job ville jeg så tro, du havde? Undersøg forskellen på det, du er ansat til, og det, du bruger tiden på.">
 <meta name="author" content="Thomas Friisnæs">
@@ -668,7 +668,7 @@
 <div id="tip" role="status" aria-live="polite"></div>
 
 <script>
-const VERSION = '0.5.0', UDSKRIFT = true, EGNE_FONTE = true, LOKAL = true, BASE = 'https://friisnaes.github.io/mere-tid/', BASE_KORT = 'friisnaes.github.io/mere-tid';
+const VERSION = '0.5.1', UDSKRIFT = true, EGNE_FONTE = true, LOKAL = true, BASE = 'https://friisnaes.github.io/mere-tid/', BASE_KORT = 'friisnaes.github.io/mere-tid';
 /* ============================================================
    Tidssporet · kerne: kalenderopbygning og én fælles regnemotor.
    Ingen DOM her. Alt regnes i hele minutter med fuld præcision.
@@ -4342,6 +4342,7 @@ function vOplysninger() {
       <h3>Det kan jeg ikke love</h3>
       <ul class="pk">
         <li>Jeg kan ikke svare for din egen enhed. En delt computer, en sikkerhedskopi af browseren eller en udvidelse i browseren kan give andre adgang til det, der ligger lokalt.</li>
+        ${LOKAL ? '<li>Åbner du filen fra disken, deler den i nogle browsere lager med andre filer, du åbner fra disken.</li>' : EGNE_FONTE ? '<li>Browseren holder ikke sider på samme adresse adskilt. Andre sider på ' + BASE_KORT.split('/')[0] + ' kan teknisk set læse det, du gemmer her. I dag er det kun mine egne sider.</li>' : ''}
         <li>Gendanner browseren en lukket fane eller en hel session, kan det, du har skrevet, komme med tilbage. Brug "Slet alle mine oplysninger", når du er færdig.</li>
         <li>Oplysningerne er ikke krypteret i browserens lager, og der er ingen adgangskode på siden.</li>
         <li>Løsningen er ikke certificeret eller gennemgået af en uafhængig sikkerhedsrevisor.</li>
@@ -4400,7 +4401,7 @@ function vTeknik() {
       <h3>Netværk</h3>
       <ul class="pk">
         <li>Applikationskoden indeholder ingen fetch, XMLHttpRequest, WebSocket, sendBeacon eller formularindsendelse.</li>
-        ${LOKAL ? '<li>Denne udgave har ingen service worker og foretager ingen netværkskald. Skrifttyperne er indlejret i filen.</li>' : EGNE_FONTE ? `<li>Service workeren henter kun sidens egne filer og gemmer dem i browserens cache, så siden kan åbnes uden net. Cachen indeholder ingen brugeroplysninger.</li>
+        ${LOKAL ? '<li>Denne udgave har ingen service worker og foretager ingen netværkskald. Skrifttyperne er indlejret i filen.</li>' : EGNE_FONTE ? `<li>Service workeren henter kun sidens egne filer og gemmer dem i browserens cache, så siden kan åbnes uden net. Cachen indeholder ingen brugeroplysninger. Den læser og rydder kun Tidssporets egne cacher.</li>
         <li>Skrifttyperne ligger sammen med siden. Der hentes intet fra andre domæner.</li>` : '<li>I forhåndsvisningen hentes skrifttyper fra Google Fonts. I udgaven på nettet ligger de sammen med siden.</li>'}
         ${EGNE_FONTE ? `<li>Siden har en Content-Security-Policy i en meta-tag: ${LOKAL ? "default-src 'none', connect-src 'none'" : "default-src 'none', connect-src 'self', font-src 'self', img-src 'self' data:"}, form-action 'none', base-uri 'none'. Script og style er indlejret og kræver derfor 'unsafe-inline'.</li>
         <li>Referrer-politikken er no-referrer. Links ud af siden sender ikke adressen med.</li>` : ''}
@@ -4418,6 +4419,7 @@ function vTeknik() {
       <h3>Kendte begrænsninger</h3>
       <ul class="pk">
         <li>Ingen kryptering af det lokale lager og ingen adgangskontrol. Enhver med adgang til browserprofilen kan læse det, der er gemt på enheden.</li>
+        <li>${LOKAL ? 'Browserens lager følger filens oprindelse (origin). I nogle browsere deler alle HTML-filer, der åbnes fra disken, det samme lager.' : 'Browserens lager og cache følger adressen (origin)' + (EGNE_FONTE ? ', her ' + BASE_KORT.split('/')[0] : '') + ', ikke den enkelte side. Andre sider på samme adresse kan teknisk set læse det, der er gemt her.' + (EGNE_FONTE ? ' I dag er det Thomas Friisnæs\' egne sider. En adresse, der kun bruges til Tidssporet, fjerner forbeholdet.' : '')}</li>
         <li>Browserudvidelser, fjernstyring, skærmoptagelse og sikkerhedskopier af enheden ligger uden for sidens kontrol.</li>
         <li>'unsafe-inline' er nødvendig, fordi alt ligger i én fil. Der indlæses ikke script fra andre kilder.</li>
         <li>Politikken står i en meta-tag, fordi en statisk vært som GitHub Pages ikke giver mulighed for egne HTTP-headere. En meta-tag dækker ikke frame-ancestors.</li>
