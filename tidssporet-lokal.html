@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="version" content="0.6.0">
+<meta name="version" content="0.7.0">
 <title>Tidssporet · udgave uden internet | Friisnæs</title>
 <meta name="description" content="Hvor i din kalender kan man se jeres strategi? Undersøg forskellen på det, du er ansat til, og det, du bruger tiden på. Udgave uden internet.">
 <meta name="author" content="Thomas Friisnæs">
@@ -687,6 +687,21 @@
   .kun-print,.pr,.pr-tekst{display:none}
   .fod a{color:var(--txt-2)}
   /* ---------- Udskrift og PDF: kun papiret, sort på hvidt ---------- */
+  /* ---- Version 0.7: kildeangivelse, kladde og genveje ---- */
+  /* Kildeangivelsen: første linje i et ark, så den følger med på skærm, i kopi og på print */
+  .kilde-m{display:block;width:fit-content;max-width:100%;font-size:10.5px;letter-spacing:.08em;font-weight:600;color:var(--p-ink);border:1px solid rgba(17,17,17,.45);padding:4px 9px 3px;border-radius:2px;margin:0 0 14px;line-height:1.35}
+  .kilde-top{display:none}
+  .uden-knapper button{display:none!important}
+  /* En fordeling, der er større end tiden, er en kladde */
+  .paper.kladde{border-top:3px dashed var(--red)}
+  .paper.kladde h2{color:var(--red)}
+  .pt tr.over th,.pt tr.over td{color:var(--red);font-weight:600}
+  .kap-spaer{border-left:3px solid var(--red-l);background:var(--ink-2);padding:14px 16px;margin:22px 0 4px;max-width:720px}
+  .kap-spaer p{font-size:14.5px;color:var(--txt);margin:0 0 12px;line-height:1.5}
+  .kap-spaer p b{color:#fff;font-weight:500}
+  .kap-trin{margin-top:10px}
+  .kun-tast{display:none}
+  @media(hover:hover) and (pointer:fine){.kun-tast{display:inline}}
   @media print{
     @page{size:A4;margin:15mm 15mm 16mm}
     *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -720,7 +735,18 @@
     .paper .cta p{color:#111!important;margin-bottom:6pt}.paper .cta p.lille{color:#555!important}
     .besked{background:#fff}
     .kun-print{display:block;margin-bottom:16pt;padding-bottom:12pt;border-bottom:1px solid var(--p-rule)}
+    /* Kildeangivelsen er udskriftens første linje. Så gentages den ikke inde i arket. */
+    /* Uden spatiering, så linjen kan læses og søges som almindelig tekst i en PDF */
+    .kilde-top{display:block;width:fit-content;font-size:8.5pt;letter-spacing:0;font-weight:600;color:#111;border:1px solid #555;padding:2.5pt 7pt 2pt;border-radius:1pt;margin:0 0 10pt}
+    #app>.kilde-top~section .paper>.kilde-m{display:none}
+    .paper.kladde{border-top:2pt dashed #111;padding-top:10pt}.paper.kladde h2{color:#111}
+    .pt tr.over th,.pt tr.over td{color:#111;font-weight:700}
+    .kap-spaer,.kap-trin{display:none!important}
+    /* Kildeangivelsen står øverst på papiret. Mærket ved siden af overskriften siger det samme og udelades her. */
+    #app>.kilde-top~section .step-kicker .demo{display:none}
     .kun-print .tal{grid-template-columns:repeat(3,1fr)}
+    /* Tal med timer og minutter før og efter er for brede til fire kolonner på A4: to kolonner, så intet står oven i hinanden */
+    .paper .tal{grid-template-columns:repeat(2,minmax(0,1fr))}
     .tal dd{font-size:18pt;white-space:nowrap}.paper .helt{font-size:40pt}
     textarea{border:0!important;padding:0!important;resize:none;background:transparent!important;min-height:0!important}
     a{text-decoration:none}
@@ -747,7 +773,7 @@
 <div id="tip" role="status" aria-live="polite"></div>
 
 <script>
-const VERSION = '0.6.0', UDSKRIFT = true, EGNE_FONTE = true, LOKAL = true, BASE = 'https://friisnaes.github.io/mere-tid/', BASE_KORT = 'friisnaes.github.io/mere-tid';
+const VERSION = '0.7.0', UDSKRIFT = true, EGNE_FONTE = true, LOKAL = true, BASE = 'https://friisnaes.github.io/mere-tid/', BASE_KORT = 'friisnaes.github.io/mere-tid';
 /* ============================================================
    Tidssporet · kerne: kalenderopbygning og én fælles regnemotor.
    Ingen DOM her. Alt regnes i hele minutter med fuld præcision.
@@ -2036,6 +2062,21 @@ function egenProfil() {
 }
 const profil = id => id === 'egen' ? modelFor('egen').profil : PROFILER.find(p => p.id === id);
 const pTitel = p => p.egen ? (p.rolle ? p.rolle + ' · din egen analyse' : 'Din egen analyse') : p.rolle + ' · ' + p.navn;
+/* Kildeangivelsen: den samme linje på skærm, i kopi og på print. Et konstrueret eksempel må ikke kunne forlade siden uden den,
+   og en egen analyse må ikke kunne forveksles med et eksempel. */
+const KILDE_DEMO = 'KONSTRUERET EKSEMPEL · Illustrativ beregning', KILDE_EGEN = 'EGEN ANALYSE · Egne møder og egne vurderinger';
+// En fordeling kan også bygge på et tal, brugeren selv har valgt, eller være brugerens egen fordeling prøvet på et eksempels tid. Hver af dem siger, hvor tiden kommer fra.
+const KILDE_TAL = 'SELVVALGT TAL · Ikke hentet fra en kalender', KILDE_LAANT = 'EGEN FORDELING · Tiden er hentet fra et konstrueret eksempel';
+const kapKilde = (K = S.kap) => !K.fra ? KILDE_TAL : K.fra === 'egen' ? KILDE_EGEN : S.egenRum ? KILDE_LAANT : KILDE_DEMO;
+const kildeTekst = p => p && p.egen ? KILDE_EGEN : KILDE_DEMO;
+const kildeLinje = (p, tekst) => `<p class="kilde-m">${tekst || kildeTekst(p)}</p>`;
+/* Kildeangivelsen for det, der vises lige nu. Tom for sider, der ikke viser en analyse. Kaldes, når siden er tegnet. */
+function kildeNu() {
+  if (S.side === 'direktion' || S.side === 'kort' || S.side === 'profiler') return KILDE_DEMO;
+  if (S.side === 'kapacitet') return kapKilde();
+  if (S.side === 'plan' || (!S.side && S.trin >= 1)) return kildeTekst(P);
+  return '';
+}
 function modelFor(id) {
   if (id === 'egen') return MODELLER.egen || (MODELLER.egen = bygKalender(egenProfil()));
   return MODELLER[id] || (MODELLER[id] = bygKalender(PROFILER.find(p => p.id === id)));
@@ -2183,7 +2224,7 @@ function statusKort(aaben) {
   const D = R.daekning, l = manglerListe(), faerdig = D.faerdig && mandatOK();
   return `<details class="status${faerdig ? '' : ' kladde'}"${aaben || !faerdig ? ' open' : ''}><summary><b>${faerdig ? 'Analysen er gennemført' : 'Foreløbig analyse'}</b><span>${vurderetPct()} % af mødetiden er vurderet</span></summary>
     <dl><div><dt>Møder vurderet</dt><dd>${D.moeder - D.usortN} af ${D.moeder}</dd></div><div><dt>Rolle sat</dt><dd>${pct(D.rolleMin, R.basisMin)} %</dd></div><div><dt>Knyttet til et bidrag</dt><dd>${pct(D.bidragMin, R.basisMin)} %</dd></div><div><dt>Ændringer valgt</dt><dd>${D.aendretN}</dd></div></dl>
-    ${l.length ? `<ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<p>Alt er vurderet. Tallene er stadig dine egne vurderinger og et beregnet potentiale. Ingen ændring er gennemført, før du har registreret det.</p>'}${udenModspil() ? '<p>Analysen bygger alene på din egen vurdering. Ingen har set med endnu. Under "Se mønstret" i trin 3 er der plads til en modvurdering.</p>' : ''}</details>`;
+    ${l.length ? `<ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : `<p>Alt er vurderet. Tallene er stadig ${P.egen ? 'dine egne' : 'eksemplets'} vurderinger og et beregnet potentiale. ${P.egen ? 'Ingen ændring er gennemført, før du har registreret det.' : 'Ingen ændring er gennemført.'}</p>`}${udenModspil() ? '<p>Analysen bygger alene på din egen vurdering. Ingen har set med endnu. Under "Se mønstret" i trin 3 er der plads til en modvurdering.</p>' : ''}</details>`;
 }
 
 /* ---------- Kontakt: stille og altid inden for rækkevidde ---------- */
@@ -2198,12 +2239,16 @@ const samtaleBoks = (tekst, overskrift) => `<div class="cta"><p class="cta-h">${
 /* Fordelingen til den tredje tilstand: brugerens egen, hvis den hører til profilen. Ellers et eksempel. */
 function fremFordeling(pid, r) {
   const K = S.kap, sc = K.sc[K.aktiv] || K.sc[0], til = friUge(r);
-  let liste, eksempel = false;
-  if (K.fra === pid && K.omr.some(o => sc.ford[o.id])) liste = K.omr.filter(o => sc.ford[o.id]).map(o => ({ id: o.id, navn: o.navn, min: sc.ford[o.id] }));
+  let liste, eksempel = false, over = false;
+  if (K.fra === pid && K.omr.some(o => sc.ford[o.id])) {
+    liste = K.omr.filter(o => sc.ford[o.id]).map(o => ({ id: o.id, navn: o.navn, min: sc.ford[o.id] }));
+    over = liste.reduce((s, o) => s + o.min, 0) > til;      // fordelt for meget: en kladde lægges ikke i kalenderen
+    if (over) liste = [];
+  }
   else { eksempel = true; const eks = kapEksempelFordeling(til); liste = KAP_OMR.filter(o => eks[o.id]).map(o => ({ id: o.id, navn: o.navn, min: eks[o.id] })); }
   liste = liste.filter(o => o.min >= 15);                 // rækkefølgen er prioriteringen. Farven følger området, ikke størrelsen.
   liste.forEach((o, i) => { o.tone = i < 3 ? 't' + i : 'tx'; });
-  return { liste, eksempel, til, lagt: liste.filter(o => o.id !== 'luft') };
+  return { liste, eksempel, over, til, lagt: liste.filter(o => o.id !== 'luft') };
 }
 function aftryk(mode, p = P, r = R, opt = {}) {
   const [a0, a1] = p.akse, span = a1 - a0, alle = !!opt.alle;
@@ -2408,7 +2453,8 @@ function tegn(fokus) {
   if (rum !== SIDST_RUM) { rydKladder(); SIDST_RUM = rum; }
   opdater();
   const trinVis = [() => vForside(), vAnsat, vTiden, vForskel, vHvorfor, vValg];
-  $('#app').innerHTML = (S.egenRum ? privatLinje() : '') + (S.side ? SIDE_VIS[S.side]() : trinVis[S.trin]());
+  const sideHtml = S.side ? SIDE_VIS[S.side]() : trinVis[S.trin](), kilde = kildeNu();   // siden først: den kan rette på, hvor tiden kommer fra
+  $('#app').innerHTML = (S.egenRum ? privatLinje() : '') + (kilde ? `<p class="kilde-top">${kilde}</p>` : '') + sideHtml;
   document.body.classList.toggle('i-egen', S.egenRum);
   const nav = $('#trin'), iTrin = !S.side && S.trin > 0;
   nav.hidden = !iTrin;
@@ -2489,7 +2535,12 @@ function klik(e) {
     return gaaTil(Number(el.dataset.t));
   }
   if (a === 'spring') { $('#app').focus(); return; }
-  if (a === 'print') { vis(); return window.print(); }
+  if (a === 'print') {
+    vis();
+    // En fordeling, der er større end tiden, er en kladde. Knappen udskriver den ikke som en færdig rapport.
+    if (S.side === 'kapacitet' && kapOver() > 0) { const k = document.querySelector('[data-fk="k-tilpas2"]'); if (k) { k.focus({ preventScroll: true }); k.scrollIntoView({ block: 'center' }); } return; }
+    return window.print();
+  }
   if (a === 'hop') { const m = document.getElementById(el.dataset.til); if (m) m.scrollIntoView({ block: 'start' }); return; }
   if (a === 'saet' && (el.dataset.f === 'fp0' || el.dataset.f === 'fp')) return saetAftryk(el.dataset.f, el.dataset.v);
   if (a === 'saet') { S[el.dataset.f] = el.dataset.v; if (el.dataset.f === 'fane' || el.dataset.f === 'fane5') window.scrollTo(0, 0); return vis(fk); }
@@ -2522,9 +2573,19 @@ function klik(e) {
   if (trinKlik(a, el, fk, g, v) !== false) return;
   if (lagerKlik(a, el, fk) !== false) return;
   if (a === 'kopi') {
-    const kilde = el.dataset.sel && $(el.dataset.sel);
-    const tekst = kilde ? kilde.innerText : el.dataset.i === 'alt' ? beretning() : (BESKEDER[Number(el.dataset.i)] || {}).tekst || '';
-    const svar = t => { const gl = el.textContent; el.textContent = t; setTimeout(() => { el.textContent = gl; }, 2200); };
+    const sel = el.dataset.sel;
+    // Kopien skal være det, der gælder nu. Er et felt lige forladt, er siden måske ikke tegnet om endnu: Den tegnes, før der kopieres.
+    if (sel) vis();
+    // En fordeling, der er større end tiden, er en kladde. Den kan ikke kopieres som et resultat.
+    if (sel && S.side === 'kapacitet' && kapOver() > 0) { const k = document.querySelector('[data-fk="k-tilpas2"]'); if (k) { k.focus({ preventScroll: true }); k.scrollIntoView({ block: 'center' }); } return; }
+    const knap = (sel && document.querySelector(`[data-a="kopi"][data-sel="${sel}"]`)) || el, kilde = sel && $(sel), maerke = kildeNu();
+    // Knapperne på et ark hører til skærmen. De kommer ikke med i kopien, ligesom de ikke kommer med på papir.
+    const laes = k => { k.classList.add('uden-knapper'); try { return k.innerText; } finally { k.classList.remove('uden-knapper'); } };
+    let tekst = kilde ? laes(kilde) : el.dataset.i === 'alt' ? beretning() : (BESKEDER[Number(el.dataset.i)] || {}).tekst || '';
+    // Et eksempel forlader ikke siden uden sin mærkning. Beskeder fra en egen analyse sender brugeren selv: De får ingen linje foran.
+    if (maerke && !tekst.startsWith(maerke) && (maerke === KILDE_DEMO || kilde || el.dataset.i === 'alt')) tekst = maerke + '\n\n' + tekst;
+    if (sel && knap !== el) knap.focus({ preventScroll: true });
+    const svar = t => { const gl = knap.textContent; knap.textContent = t; setTimeout(() => { knap.textContent = gl; }, 2200); };
     try { navigator.clipboard.writeText(tekst).then(() => svar('Kopieret'), () => svar('Markér teksten og kopiér selv')); }
     catch (x) { svar('Markér teksten og kopiér selv'); }
   }
@@ -2564,6 +2625,11 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') lukMenu(true
 /* På papir står teksten fra felterne som almindelig tekst, så intet skæres af. Tomme felter bliver til en linje at skrive på. */
 window.addEventListener('beforeprint', () => {
   lukMenu();
+  // Papiret skal vise det, der gælder nu. Et tal, der er tastet på fordelingssiden, men ikke forladt endnu, tages med.
+  // Og en tegning, der venter på, at et klik bliver færdigt, tegnes nu: Ellers kunne udskriften vise den gamle fordeling som færdig.
+  const a = document.activeElement, noegle = a && a.dataset ? a.dataset.fk || null : null;
+  if (S.side === 'kapacitet' && a && a.type === 'number' && a.dataset && a.dataset.kap && a.value !== a.defaultValue) a.dispatchEvent(new Event('change', { bubbles: true }));
+  if (UDSAT) vis(noegle);
   for (const f of document.querySelectorAll('.paper textarea, .paper input[type=text]')) {
     if (f.nextElementSibling && f.nextElementSibling.classList.contains('pr-tekst')) continue;
     const d = document.createElement('div'); d.className = 'pr-tekst'; d.textContent = f.value.trim() || ' '; f.after(d);
@@ -2744,7 +2810,7 @@ function rens() {
   S.forloeb.egen = rensForloeb(S.forloeb.egen); if (!S.forloeb.egen) delete S.forloeb.egen;
   // Fordelingen af tid: forudsætninger, områder og scenarier.
   const k0 = erObj(S.kapEgen) ? S.kapEgen : {}, kn = nyKap();
-  kn.min = mellem(k0.min, 0, 2400, KAP_STD.min); kn.uger = Math.round(mellem(k0.uger, 30, 52, KAP_STD.uger)); kn.dag = mellem(k0.dag, 6, 12, KAP_STD.dag);
+  kn.min = Math.round(mellem(k0.min, 0, 2400, KAP_STD.min)); kn.uger = Math.round(mellem(k0.uger, 30, 52, KAP_STD.uger)); kn.dag = mellem(k0.dag, 6, 12, KAP_STD.dag);
   kn.fra = typeof k0.fra === 'string' && (k0.fra === 'egen' || PROFILER.some(p => p.id === k0.fra)) ? k0.fra : null; kn.n = Math.round(mellem(k0.n, 1, 999, 1));
   if (Array.isArray(k0.omr) && k0.omr.length) {
     const l = k0.omr.slice(0, 12).filter(o => o && /^[a-z0-9]{1,20}$/.test(String(o.id)) && tekst(o.navn, 50).trim()).filter((o, i, alle) => alle.findIndex(x => x.id === o.id) === i);
@@ -2753,7 +2819,7 @@ function rens() {
   if (Array.isArray(k0.sc) && k0.sc.length) kn.sc = k0.sc.slice(0, 3).map((s, i) => {
     const ford = {}, svar = {};
     for (const o of kn.omr) {
-      const m = Math.round(mellem(s && s.ford && s.ford[o.id], 0, 2400, 0) / 5) * 5; if (m) ford[o.id] = m;
+      const m = Math.round(mellem(s && s.ford && s.ford[o.id], 0, 2400, 0)); if (m) ford[o.id] = m;   // hele minutter, som de blev sat
       const q = s && s.svar && s.svar[o.id];
       if (erObj(q)) { const ud = {}; for (const [navn] of KAP_SPM) if (q[navn]) ud[navn] = tekst(q[navn], 400); if (Object.keys(ud).length) svar[o.id] = ud; }
     }
@@ -2869,7 +2935,7 @@ function ugeFoerEfter(p, r, titel, brug) {
       ${brug.map(b => `<li><i class="ny ${b.tone}"></i>Mulighed: ${esc(b.navn.charAt(0).toLowerCase() + b.navn.slice(1))}, ${varighed(b.min)}</li>`).join('')}
       <li><i></i>Ugens øvrige møder. De er ikke ændret her.</li>
     </ul>
-    <p class="uk-n">${varighed(fokus.o.min)} bliver til ${brug.map(b => varighed(b.min)).join(' og ')}${sum === fokus.o.min ? '' : ' (' + varighed(Math.abs(fokus.o.min - sum)) + (sum < fokus.o.min ? ' står åben' : ' mere') + ')'}. Kalenderen er konstrueret, og placeringen er illustrativ.</p>
+    <p class="uk-n">${varighed(fokus.o.min)} bliver til ${brug.map(b => varighed(b.min)).join(' og ')}${sum === fokus.o.min ? '' : ' (' + varighed(Math.abs(fokus.o.min - sum)) + (sum < fokus.o.min ? ' står åben' : ' mere') + ')'}. Placeringen i ugen er illustrativ.</p>
   </div>`;
 }
 
@@ -2933,6 +2999,7 @@ const toGrunde = (a, b) => `<div class="kp-to"><div><small>${a[0]}</small><p>${a
 const HISTORIER = {
   ceo: {
     kort: 'Kalenderen, der beskriver det gamle job', h1: 'Én beslutning. <em>Fem billeder.</em>',
+    slut: 'Hvilken beslutning hos jer ville blive bedre, hvis du selv tog den samtale, du har udskudt?',
     hvem: 'Administrerende direktør i halvandet år. Før det COO i samme virksomhed i fem år. Medicovirksomhed med 1.150 ansatte.',
     fokus: 'Ugentlig driftsgennemgang: produktion',
     brug: [{ navn: 'Samtale med et hospital om serviceaftalen', min: 90, tone: 't0' }, { navn: 'Opfølgning på samtalen', min: 30, tone: 't1' }],
@@ -2943,17 +3010,17 @@ const HISTORIER = {
           <p class="kp-spm">Hvad har direktøren brug for at forstå hos dem, der skal købe aftalerne?</p>`),
         billede(2, 'Kalenderen', `<h2>To timer hver uge er sat af til gennemgang af produktionen. Besøgene hos hospitalerne er blevet udskudt.</h2>
           <p class="kp-u">I de to måneder var der ${kapTid(r.vis.basis)} møder om ugen. Gennemgangen af produktionen er ét af dem.</p>
-          <p class="kp-forb">At besøgene er udskudt, er en oplysning fra den konstruerede historie. En kalender viser aftaler. Den kan ikke alene vise, hvad der er forsømt.</p>`),
+          <p class="kp-forb">En kalender viser aftaler. Den kan ikke alene vise, hvad der er forsømt. At besøgene er udskudt, ved kun direktøren selv.</p>`),
         billede(3, 'Det svære valg', `<h2>Direktøren var selv COO. Hvilke beslutninger kræver stadig direktørens deltagelse?</h2>
           ${toGrunde(['En grund til at blive', 'Beslutningerne bliver truffet på mødet, fordi direktøren er der. Og direktøren kender produktionen bedre end nogen anden i direktionen.'],
             ['En grund til at overdrage', 'Ansvaret for driften er givet videre. Så længe direktøren sidder med, bliver beslutningerne hos direktøren.'])}
           <p class="kp-u">Overdragelsen kræver to ting. Den nuværende COO får mandat til selv at godkende handlingsplanerne. Og COO får mulighed for at sige, hvad der må vige, hvis gennemgangen skal ledes ordentligt.</p>
           <p class="kp-forb">Valget er ikke gennemført, før COO har sagt ja. Indtil da er det en mulighed.</p>`),
         billede(4, 'Tiden får et formål', `<h2>To timer om ugen. Hvad kan de bruges til?</h2>
-          <div class="uk-ramme">${ugeFoerEfter(p, r, this.fokus, this.brug)}</div>
-          <p class="kp-forb">Et forslag, ikke et resultat. Tiden er der først, når overdragelsen er aftalt.</p>`),
-        billede(5, 'Konsekvensen', `<h2>Hvilken antagelse om hospitalernes behov vil direktøren have afprøvet om 30 dage?</h2>
-          <p class="kp-u">Én samtale om ugen giver fire samtaler på en måned. Hvad skal de have afklaret?</p>`)
+          <div class="uk-ramme">${ugeFoerEfter(p, r, this.fokus, this.brug)}</div>`),
+        billede(5, 'Konsekvensen', `<p class="kp-u">Samtalerne skal gøre direktøren klogere på én beslutning:</p>
+          <h2>Skal vi tilbyde hospitalerne fast responstid eller garanteret oppetid?</h2>
+          <p class="kp-u">Direktøren vil bruge de næste fire uger på at undersøge, hvad hospitalerne faktisk vil betale for, før virksomheden låser sig fast på en serviceaftale.</p>`)
       ];
     }
   },
@@ -2975,7 +3042,7 @@ const HISTORIER = {
           <p class="kp-u">Det største valg handler ikke om tid. Ledelsen af driftsmødet går på skift mellem de fire chefer. Samme møde, en anden rolle.</p>`),
         billede(4, 'Tiden skal beskyttes', `<h2>${stor(kapTid(r.vis.pot))} om ugen kan justeres. ${stor(kapTid(r.vis.plusSum))} lægges til som forberedelse.</h2>
           <p class="kp-u">Bestyrelsens drøftelse om robusthed og risikokomitéen får den forberedelse, de har manglet. Tilbage er ${kapTid(Math.max(0, r.vis.netto))} om ugen.</p>
-          <p class="kp-forb">Tallene er et beregnet potentiale i et konstrueret eksempel. Resten af kalenderen er ikke rørt.</p>`),
+          <p class="kp-forb">Tallene er et beregnet potentiale. Resten af kalenderen er ikke rørt.</p>`),
         billede(5, 'Konsekvensen', `<h2>Hvad i kalenderen er jobbet, selv om det fylder?</h2>
           <p class="kp-u">Når nogen beder hende skære ned, er det dét, hun skal kunne svare på.</p>`)
       ];
@@ -2991,7 +3058,7 @@ const HISTORIER = {
           <p class="kp-spm">Hvad har de seks chefer brug for fra ham hver uge?</p>`),
         billede(2, 'Kalenderen', `<h2>${stor(kapTid(r.vis.basis))} møder om ugen. Hver af de seks chefer har en halv time med ham om måneden.</h2>
           <p class="kp-u">Resten af ugen er fredet til det faglige. Klinikerne, der skal bruge produktet, møder ham ikke.</p>
-          <p class="kp-forb">At cheferne venter på svar, og at klinikerne ikke møder ham, er oplysninger fra den konstruerede historie. En kalender viser aftaler. Den kan ikke alene vise, hvad andre mangler.</p>`),
+          <p class="kp-forb">En kalender viser aftaler. Den kan ikke alene vise, hvad cheferne og klinikerne mangler.</p>`),
         billede(3, 'Det svære valg', `<h2>Han var virksomhedens bedste udvikler. Hvad skal han holde op med at gøre selv?</h2>
           ${toGrunde(['En grund til at frede tiden', 'Fordybelsen er grunden til, at han er god. Uden den mister han overblikket over teknikken.'],
             ['En grund til at give den væk', 'Seks chefer venter på beslutninger, kun han kan træffe. Så længe de venter, venter 140 ingeniører.'])}
@@ -3000,7 +3067,7 @@ const HISTORIER = {
         billede(4, 'Tiden skal findes', `<h2>${stor(kapTid(r.vis.plusSum))} mere om ugen med mennesker. ${stor(kapTid(r.vis.pot))} kan flyttes.</h2>
           <p class="kp-u">Der mangler ${kapTid(Math.abs(Math.min(0, r.vis.netto)))} om ugen. Hvor skal tiden komme fra?</p>
           <ul class="kp-liste"><li>Fra de dage, der er fredet til det faglige.</li><li>Fra arbejdet uden for møderne.</li><li>Fra en længere uge. Det er også et valg.</li></ul>
-          <p class="kp-forb">Det valg kan ingen kalender træffe. Tallene er et beregnet behov i et konstrueret eksempel.</p>`),
+          <p class="kp-forb">Det valg kan ingen kalender træffe.</p>`),
         billede(5, 'Konsekvensen', `<h2>Hvilken beslutning venter hans chefer på lige nu?</h2>
           <p class="kp-u">Hvis han ikke ved det, er det det første, de seks samtaler skal bruges til.</p>`)
       ];
@@ -3018,7 +3085,7 @@ function vKort() {
     ${H.billeder(P, R).join('')}
 
     <div class="kp-cta">
-      <p class="kp-spm slut">${SLUT_SPM}</p>
+      <p class="kp-spm slut">${H.slut || SLUT_SPM}</p>
       <div class="paper inv">${samtaleBoks('På 20 minutter undersøger vi, hvad der kræver dig, og hvad der ville ske, hvis du gav ansvaret videre. Du behøver ikke sende mig din kalender.', 'Tag ét møde med, som du er i tvivl om.')}</div>
       <p style="margin-top:10px"><button class="link" data-a="side" data-s="samtale">Hvad sker der i samtalen?</button></p>
 
@@ -3391,7 +3458,7 @@ function moenster() {
     ${js ? `<p class="sig"><small>Det, tiden viser</small>At dit job primært er at ${esc(js.tekst)}.</p>` : '<p class="u">Sæt din rolle i møderne først. Så kan kalenderen læses her.</p>'}
     ${mOK ? `<p class="u">Rollen kræver: ${ki.map(i => esc(kerneNavn(i))).join(' · ')}. Forskellen skal undersøges. Den er ikke i sig selv en fejl.</p>
     <h3>Mandatet og tiden</h3>
-    <p class="u">Tid om ugen pr. bidrag. Det grå ligger uden for kernen. Andelene er dine egne vurderinger af, hvilket bidrag hvert møde tjener. Det er en beskrivelse, ikke en score.</p>
+    <p class="u">Tid om ugen pr. bidrag. Det grå ligger uden for kernen. Andelene er ${P.egen ? 'dine egne' : 'eksemplets'} vurderinger af, hvilket bidrag hvert møde tjener. Det er en beskrivelse, ikke en score.</p>
     ${raekker(kerne)}
     ${typeR.length ? `<h3>Forpligtelsernes art</h3><p class="u">Den samme tid, fordelt på hvad slags forpligtelse bidragene er. Et bidrag kan være flere ting, så tallene kan ikke lægges sammen.</p>${raekker(typeR)}` : ''}`
     : `<h3>Mandatet og tiden</h3><p class="u">${mandatOK() ? 'Knyt møderne til et bidrag, når du vurderer dem. Så kan tiden holdes op imod mandatet her.' : 'Der står færre end tre bidrag i trin 1. Derfor siger analysen ikke noget om forholdet mellem mandat og kalender endnu.'}</p><p><button class="btn btn-ghost btn-sm" data-a="trin" data-t="1">Til trin 1</button></p>`}
@@ -3750,7 +3817,8 @@ function rapport() {
     : ret === 'beskyt' ? `<h2>Det meste skal beskyttes</h2><p class="helt">${storTid(R.vis.pot)} <small>om ugen kan justeres · ${antal(D.aendretN, 'ændring', 'ændringer')} valgt</small></p>`
     : `<h2>Identificeret potentiale, hvis valgene gennemføres</h2><p class="helt">${storTid(R.vis.pot)} <small>mødetid om ugen kan flyttes</small></p>`) + tidsKaede();
   return `<div class="paper" id="doc">
-      <p class="p-kicker">Valgene · ${esc(pTitel(P))}${faerdig ? '' : ' · foreløbig'}${P.egen ? '' : ' · konstrueret eksempel'}</p>
+      ${kildeLinje(P)}
+      <p class="p-kicker">Valgene · ${esc(pTitel(P))}${faerdig ? '' : ' · foreløbig'}</p>
       ${hoved}
       <p class="u">${faerdig ? '' : `Foreløbig: ${vurderetPct()} % af mødetiden er vurderet. `}Beregnet ud fra ${periodeOrd()}s kalender og ${P.egen ? 'dine egne' : 'eksemplets'} vurderinger. Det er et potentiale. Intet er ændret, før det er aftalt, gennemført og holdt.</p>
       <dl class="tal" style="margin-top:22px">
@@ -3775,7 +3843,7 @@ function rapport() {
       <p><button class="btn btn-ghost btn-sm" data-a="kap-fra" data-p="${P.id}">${R.netto > 0 ? 'Fordel tiden på det, rollen kræver' : 'Se, hvad det betyder for tiden'}</button></p>
 
       ${mandatOK() && D.bidragMin ? `<h3>Mandatet og tiden: før og efter</h3>
-      <p class="u">Tid om ugen pr. bidrag, før og efter. Udfyldt er det, der bliver. Tom ramme er det, der kan bruges anderledes. Skravering er det, der lægges til. En beskrivelse af dine egne vurderinger, ikke en score.</p>
+      <p class="u">Tid om ugen pr. bidrag, før og efter. Udfyldt er det, der bliver. Tom ramme er det, der kan bruges anderledes. Skravering er det, der lægges til. En beskrivelse af ${P.egen ? 'dine egne' : 'eksemplets'} vurderinger, ikke en score.</p>
       ${raekker(kerne)}` : `<h3>Mandatet og tiden</h3><p class="u">Analysen siger ikke noget om forholdet mellem mandat og kalender, før der står mindst tre bidrag i trin 1, og møderne er knyttet til dem.</p>`}
 
       <h3>Det er valgt</h3>
@@ -3851,11 +3919,11 @@ function vValg() {
 }
 function beretning() {
   const aendrede = M.grupper.filter(g => R.grupper[g.id].aendret).sort((a, b) => R.grupper[b.id].fri - R.grupper[a.id].fri), nye = nyeFor(P.id);
-  return `TIDSSPORET · ${pTitel(P)}${R.daekning.faerdig ? '' : ' · FORELØBIG (' + vurderetPct() + ' % vurderet)'}\n${stor(periodeLinje().replace('Perioden er ', '').replace('Regneperioden er ', ''))}\n\nMødetid om ugen: ${uT(R.vis.basis)} bliver til ${uT(R.vis.efter)}\nMødetid, der kan flyttes: ${uT(R.vis.pot)} om ugen\n` +
+  return `${kildeTekst(P)}\nTIDSSPORET · ${pTitel(P)}${R.daekning.faerdig ? '' : ' · FORELØBIG (' + vurderetPct() + ' % vurderet)'}\n${stor(periodeLinje().replace('Perioden er ', '').replace('Regneperioden er ', ''))}\n\nMødetid om ugen: ${uT(R.vis.basis)} bliver til ${uT(R.vis.efter)}\nMødetid, der kan flyttes: ${uT(R.vis.pot)} om ugen\n` +
     KAT_ORDEN.filter(k => R.vis.kat[k]).map(k => `  ${KAT[k]}: ${uT(R.vis.kat[k])}`).join('\n') + (R.vis.overlap ? `\n  Overlap, der ikke giver kalendertid: −${uT(R.vis.overlap)}` : '') +
     (R.vis.plusSum ? `\nNy tid, der lægges til: ${uT(R.vis.plusSum)} om ugen` : '') + `\n${R.netto >= 0 ? 'Tid, der kan disponeres' : 'Tid, der mangler'}: ${uT(Math.abs(R.vis.netto))} om ugen\n\nVALG\n` +
     aendrede.map(g => `- ${g.t}: ${handlingTekst(g, V[g.id])} (${deltaTxt(R.grupper[g.id])} om ugen)`).concat(nye.map(n => `- Læg til: ${n.t}, ${FREKVENS[n.f].toLowerCase()}, ${varighed(n.min)} (+${uT(Math.round(nytMoedeMin(n, R.uger) / R.uger))} om ugen)`)).join('\n') +
-    `\n\nREGLER\n` + reglerListe(aendrede).map((r, i) => `${i + 1}. ${r}`).join('\n') + `\n\nTallene er et beregnet potentiale ud fra egne vurderinger. Intet er ændret, før det er aftalt, gennemført og holdt.\nTid er evidens for adfærd. Ikke bevis for kvalitet.`;
+    `\n\nREGLER\n` + reglerListe(aendrede).map((r, i) => `${i + 1}. ${r}`).join('\n') + `\n\nTallene er et beregnet potentiale ud fra ${P.egen ? 'egne' : 'eksemplets'} vurderinger. Intet er ændret, før det er aftalt, gennemført og holdt.\nTid er evidens for adfærd. Ikke bevis for kvalitet.`;
 }
 
 function trin45Klik(a, el, fk, g, v) {
@@ -3885,12 +3953,25 @@ const kapSum = (sc = kapSc()) => S.kap.omr.reduce((s, o) => s + (sc.ford[o.id] |
 const kapEks = id => (KAP_OMR.find(o => o.id === id) || { eks: [] }).eks;
 const kapKort = min => uT(min);                                   // "14 t 57 min": samme skrivemåde som i analysen
 const kapAar = (min, K = S.kap) => uT(aarMin(min, K.uger));      // et år er ugens hele minutter gange arbejdsugerne, så posterne stemmer med totalen
-const kapLoft = () => Math.floor(S.kap.min / 5 + 1e-9) * 5;      // skyderne går i trin på fem minutter op til det, der er
+/* Alt regnes i hele minutter: skyder, talfelt, oplæst værdi, tabel og rapport viser det samme tal. */
+const kapLoft = () => Math.round(S.kap.min);
+/* Den tid, der er at fordele. Kommer tiden fra en analyse, følger den analysen, også på andre sider end denne. */
+function kapTil(K = S.kap) {
+  const kendt = K.fra && (K.fra === 'egen' ? S.egen.moeder.length > 0 : PROFILER.some(p => p.id === K.fra));
+  return kendt ? friUge(resultatFor(K.fra).r) : Math.round(K.min);
+}
+/* Minutter, der er fordelt ud over den tid, der er. Nul betyder, at fordelingen stemmer. Tid, der ikke er fordelt, er altid i orden.
+   Er der fordelt for meget, er fordelingen en kladde: Den kan arbejdes videre med, men ikke kopieres, udskrives som færdig
+   eller føres over i planen. Den rettes kun, når brugeren selv skruer ned eller vælger "Tilpas fordelingen". */
+const kapOver = () => Math.max(0, kapSum() - kapTil());
+/* Cirkatal for måneden og de næste 90 dage: minutter under en time, fem minutter op til ti timer, derefter hele timer.
+   Så står der aldrig "0 timer" om en tid, der findes. */
+const kapCa = min => min < 60 ? Math.round(min) : min < 600 ? Math.round(min / 5) * 5 : Math.round(min / 60) * 60;
 
 /* Et områdes tid. Der fordeles aldrig mere, end der er: er der fordelt for meget, kan der kun skrues ned. */
 function kapSaet(id, min) {
   const sc = kapSc(), nu = sc.ford[id] || 0, andre = kapSum(sc) - nu;
-  const oensket = Math.max(0, Math.round(min / 5) * 5), loft = Math.max(0, Math.floor((S.kap.min - andre) / 5 + 1e-9) * 5);
+  const oensket = Math.max(0, Math.round(min)), loft = Math.max(0, kapLoft() - andre);
   const v = oensket <= nu ? oensket : Math.min(oensket, Math.max(loft, nu));
   if (v) sc.ford[id] = v; else delete sc.ford[id];
   return v;
@@ -3918,9 +3999,9 @@ function kapPraksis(id, min) {
 }
 const kapHjaelp = (o, v) => v ? 'For eksempel: ' + esc(kapPraksis(o.id, v)) : esc(kapEks(o.id).join(' · ') || 'Dit eget område.');
 function kapStatus(K, sum) {
-  const rest = K.min - sum;
+  const rest = Math.round(K.min) - sum;
   return `<div><dt>Tilgængelig</dt><dd>${kapKort(K.min)}</dd></div><div><dt>Fordelt</dt><dd>${kapKort(sum)}</dd></div>`
-    + (rest >= -0.5 ? `<div><dt>Ikke fordelt</dt><dd>${kapKort(Math.max(0, rest))}</dd></div>` : `<div class="over"><dt>Fordelt for meget</dt><dd>${kapKort(-rest)}</dd></div>`);
+    + (rest >= 0 ? `<div><dt>Ikke fordelt</dt><dd>${kapKort(rest)}</dd></div>` : `<div class="over"><dt>Fordelt for meget</dt><dd>${kapKort(-rest)}</dd></div>`);
 }
 function kapBar(K, sc) {
   const sum = kapSum(sc), hel = Math.max(K.min, sum, 1), liste = K.omr.filter(o => sc.ford[o.id]);   // de tre første områder med tid får en tone. Farven følger området, ikke størrelsen.
@@ -3936,13 +4017,14 @@ function kapOpdater() {
   const fyld = (el, v, maks) => { if (el) el.style.setProperty('--p', (maks ? Math.min(100, v / maks * 100) : 0) + '%'); };
   skriv('#kap-status', kapStatus(K, sum)); skriv('#kap-bar', kapBar(K, sc));
   skriv('#k-min-o', kapTid(K.min));
-  const og = document.querySelector('.kap .of-g'); if (og) og.hidden = K.min < 5;
-  skriv('[data-ko="uge"]', storTid(K.min)); skriv('[data-ko="maaned"]', heltal(k.maaned)); skriv('[data-ko="dage90"]', heltal(k.dage90)); skriv('[data-ko="aar"]', storTid(aarMin(K.min, K.uger)));
+  const og = document.querySelector('.kap .of-g'); if (og) og.hidden = K.min < 1;
+  skriv('[data-ko="uge"]', storTid(K.min)); skriv('[data-ko="maaned"]', storTid(kapCa(k.maaned * 60))); skriv('[data-ko="dage90"]', storTid(kapCa(k.dage90 * 60))); skriv('[data-ko="aar"]', storTid(aarMin(K.min, K.uger)));
   const tot = $('#k-min'); fyld(tot, K.min, tot ? Number(tot.max) : 1);
+  if (tot) tot.setAttribute('aria-valuetext', kapTid(K.min));
   for (const o of K.omr) {
     const v = sc.ford[o.id] || 0, r = document.querySelector(`input[data-kap="omr"][data-id="${o.id}"]`);
     skriv(`[data-kv="${o.id}"]`, v ? kapTid(v) + `<small>${kapAar(v, K)} om året</small>` : '–'); skriv(`[data-kp="${o.id}"]`, kapHjaelp(o, v));
-    if (r) { r.value = v; fyld(r, v, kapLoft()); }
+    if (r) { r.value = v; r.setAttribute('aria-valuetext', kapTid(v)); fyld(r, v, kapLoft()); }
   }
 }
 function kapEksempel() { // eksemplet følger den tid, der er: ved lidt tid én ting, ved mere tid flere (kapEksempelFordeling i core.js)
@@ -3973,7 +4055,8 @@ function kapKlik(a, el, fk) {
   if (a === 'kap-eks') { kapEksempel(); return vis(fk); }
   if (a === 'kap-nul') { sc.ford = {}; return vis(fk); }
   if (a === 'kap-alt') { S.kap = nyKap(); return vis('k-min'); }
-  if (a === 'kap-tilpas') { const sum = kapSum(sc); if (sum > K.min) for (const o of K.omr) if (sc.ford[o.id]) { const v = Math.floor(sc.ford[o.id] * K.min / sum / 5) * 5; if (v) sc.ford[o.id] = v; else delete sc.ford[o.id]; } return vis(fk); }
+  // Brugerens aktive valg: alle områder skrues ned i samme forhold, til hele fem minutter. Det, der bliver til overs, står som ikke fordelt.
+  if (a === 'kap-tilpas') { const sum = kapSum(sc), til = kapTil(K); if (sum > til) for (const o of K.omr) if (sc.ford[o.id]) { const v = Math.floor(sc.ford[o.id] * til / sum / 5 + 1e-9) * 5; if (v) sc.ford[o.id] = v; else delete sc.ford[o.id]; } return vis(S.side === 'kapacitet' ? 'k-eks' : fk); }
   if (a === 'kap-aaben') { K.aaben = K.aaben === id ? null : id; return vis(fk); }
   if (a === 'kap-op' || a === 'kap-ned') { const i = K.omr.findIndex(o => o.id === id), j = i + (a === 'kap-op' ? -1 : 1); if (i >= 0 && j >= 0 && j < K.omr.length) { [K.omr[i], K.omr[j]] = [K.omr[j], K.omr[i]]; } return vis(fk); }
   if (a === 'kap-fjern') { K.omr = K.omr.filter(o => o.id !== id); for (const s of K.sc) { delete s.ford[id]; delete s.svar[id]; } K.aaben = null; return vis('k-ny'); }
@@ -3981,13 +4064,13 @@ function kapKlik(a, el, fk) {
 }
 function kapFelt(e, slip) { // skydere og felter på siden
   const el = e.target, k = el.dataset && el.dataset.kap;
-  if (!k) return;
+  if (!k || el === KAP_FORTRUDT) return;
   const K = S.kap, sc = kapSc(), id = el.dataset.id, tal0 = x => Math.max(0, Math.round(Number(x) || 0));
-  if (k === 'min') { K.min = Math.round(mellem(el.value, 0, 2400, 480) / 5) * 5; K.fra = null; }
+  if (k === 'min') { const v = kapTrin(el, mellem(el.value, 0, 2400, 480)); if (String(v) !== el.value) el.value = v; K.min = v; K.fra = null; }
   else if (k === 't' || k === 'm') { const hel = Math.round(K.min), t = k === 't' ? tal0(el.value) : Math.floor(hel / 60), m = k === 'm' ? tal0(el.value) : hel % 60; K.min = Math.min(2400, t * 60 + m); K.fra = null; }
   else if (k === 'uger') K.uger = Math.round(mellem(el.value, 30, 52, 46));
   else if (k === 'dag') K.dag = mellem(String(el.value).replace(',', '.'), 6, 12, 8);
-  else if (k === 'omr') kapSaet(id, Number(el.value));
+  else if (k === 'omr') kapSaet(id, kapTrin(el, Number(el.value) || 0));
   else if (k === 'ot' || k === 'om') { const nu = sc.ford[id] || 0, t = k === 'ot' ? tal0(el.value) : Math.floor(nu / 60), m = k === 'om' ? tal0(el.value) : nu % 60; kapSaet(id, t * 60 + m); }
   else if (k === 'navn') { const o = K.omr.find(x => x.id === id); if (o && el.value.trim()) o.navn = el.value.trim().slice(0, 50); }
   else if (k === 'sc-navn') { if (el.value.trim()) sc.navn = el.value.trim().slice(0, 40); }
@@ -3999,6 +4082,43 @@ function kapFelt(e, slip) { // skydere og felter på siden
 }
 document.addEventListener('input', e => { const k = e.target.dataset && e.target.dataset.kap; if (k === 'min' || k === 'omr' || k === 'svar') kapFelt(e, false); });
 document.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.kap && e.target.dataset.kap !== 'svar') kapFelt(e, true); });
+/* Skyderne går i hele minutter, så de kan vise det tal, der står i felterne og i rapporten: 35 er 35, og 897 er 897.
+   Kvarteret er en genvej og ikke skyderens trin: Trækkes en skyder med mus eller finger, lander den på et kvarter
+   (områderne på fem minutter, når tiden ikke går op i kvarter). Page Up og Page Down flytter et kvarter fra det tal, der står.
+   Piletaster, talfelter og oplæsning arbejder i hele minutter og går altid ud fra det tal, der står. */
+let KAP_TRAEK = null, KAP_FOER = null, KAP_FORTRUDT = null;
+const kapSkyder = el => !!el && el.type === 'range' && !!el.dataset && (el.dataset.kap === 'min' || el.dataset.kap === 'omr');
+/* En finger, der ruller siden og tilfældigvis begynder på en skyder, flytter skyderen i samme øjeblik. Derfor huskes det, der stod.
+   Tager browseren berøringen for at rulle siden (pointercancel), var det ikke et valg, og tallet sættes tilbage. */
+const kapHusk = el => { const K = S.kap; KAP_FOER = { rum: S.egenRum, min: K.min, fra: K.fra, aktiv: K.aktiv, ford: Object.assign({}, kapSc().ford) }; };
+document.addEventListener('pointerdown', e => { KAP_TRAEK = kapSkyder(e.target) ? e.target : null; KAP_FOER = null; KAP_FORTRUDT = null; if (KAP_TRAEK && e.pointerType === 'touch') kapHusk(); }, true);
+document.addEventListener('touchstart', e => { if (kapSkyder(e.target)) { KAP_TRAEK = e.target; if (!KAP_FOER) kapHusk(); } }, { capture: true, passive: true });
+const kapSlip = () => setTimeout(() => { KAP_TRAEK = null; KAP_FOER = null; }, 0);     // efter de sidste hændelser fra trækket
+document.addEventListener('pointerup', kapSlip, true); document.addEventListener('touchend', kapSlip, true); document.addEventListener('touchcancel', kapSlip, true);
+document.addEventListener('pointercancel', e => {
+  if (e.pointerType !== 'touch') return kapSlip();
+  const f = KAP_FOER, K = S.kap; KAP_FOER = null; KAP_TRAEK = null;
+  if (!f || S.side !== 'kapacitet' || f.rum !== S.egenRum || f.aktiv !== K.aktiv) return;
+  const sc = kapSc();
+  if (K.min === f.min && K.fra === f.fra && JSON.stringify(sc.ford) === JSON.stringify(f.ford)) return;
+  KAP_FORTRUDT = e.target;                                        // skyderen melder en sidste ændring, når den fjernes midt i berøringen. Den gælder ikke.
+  K.min = f.min; K.fra = f.fra; sc.ford = f.ford; gem(); vis();   // siden tegnes om, så skyder, felter og ark igen viser det, der stod
+}, true);
+function kapTrin(el, raa) {   // det tal, skyderen lander på
+  if (KAP_TRAEK !== el) return Math.round(raa);
+  const maks = Number(el.max), trin = el.dataset.kap === 'min' || kapLoft() % 15 === 0 ? 15 : 5;
+  return raa >= maks - 2 ? maks : Math.min(maks, Math.round(raa / trin) * trin);
+}
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if (!kapSkyder(el)) return;
+  KAP_TRAEK = null;                                                   // tastaturet går altid ud fra det tal, der står
+  if (e.key !== 'PageUp' && e.key !== 'PageDown') return;
+  e.preventDefault();
+  const nu = Number(el.value), ny = Math.max(Number(el.min), Math.min(Number(el.max), nu + (e.key === 'PageUp' ? 15 : -15)));
+  if (ny === nu) return;
+  el.value = ny; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+}, true);
 
 /* Hvor tiden kan komme fra, når der lægges mere til, end der kan flyttes. Tallene kommer fra analysen, så fravalget kan ses. */
 function kapFraHvor(an, K) {
@@ -4022,6 +4142,7 @@ function kapFraHvor(an, K) {
 }
 /* Nul er også et resultat. Med en analyse står der, hvad den viser. Uden en analyse står der, hvad man kan gøre. */
 function kapNul(an) {
+  if (!an && S.kap.min >= 1) return `<div class="card"><p class="maerke">${stor(kapTid(S.kap.min))} om ugen</p><p style="margin-top:8px">Under fem minutter om ugen er for lidt til at fordele. Sæt et større tal ovenfor, eller se i en analyse, om mere mødetid kan flyttes.</p></div>`;
   if (!an) return `<div class="card"><p class="maerke">Nul timer</p><p style="margin-top:8px">Sæt et tal ovenfor, eller begynd med en analyse af en kalender. Nul kan også være et resultat: Så passer kalenderen til mandatet, eller også handler ændringerne om indhold og rolle og ikke om tid.</p></div>`;
   const D = an.r.daekning, mgl = forLidt(an.p);
   return `<div class="card"><p class="maerke">Ingen tid at disponere</p>
@@ -4037,8 +4158,9 @@ function vKapacitet() {
   if (K.fra && (K.fra === 'egen' ? !egenKlar : !PROFILER.some(p => p.id === K.fra))) K.fra = null;
   const an = K.fra ? kapAnalyse(K.fra) : null, laant = !!an && iEgen && !an.p.egen;
   if (an) K.min = an.min;
-  const sc = kapSc(), sum = kapSum(sc), k = kapacitet(K.min, K.uger), over = sum > K.min + 0.5, loft = kapLoft();
-  const maks = Math.max(1200, Math.ceil(K.min / 300) * 300), trin = loft % 15 === 0 ? 15 : 5;
+  K.min = Math.round(K.min);
+  const sc = kapSc(), sum = kapSum(sc), k = kapacitet(K.min, K.uger), overMin = Math.max(0, sum - K.min), over = overMin > 0, loft = kapLoft();
+  const maks = Math.max(1200, Math.ceil(K.min / 300) * 300), visFord = K.min >= 5 || sum > 0, dageAar = k.aar / K.dag;
   const eksKnap = p => `<button data-a="kap-fra" data-p="${p.id}" data-fk="kf-${p.id}" aria-pressed="${K.fra === p.id}">${p.rolle}<small> · eksempel</small></button>`;
   const fra = iEgen
     ? `<fieldset style="margin-top:0"><legend>Hvor kommer tiden fra</legend><div class="opt">
@@ -4059,39 +4181,42 @@ function vKapacitet() {
       ${tidsKaede(an.r)}
       <p class="kap-n">Det er et beregnet potentiale. Tiden er ikke realiseret, før valgene er aftalt og gennemført. Tallet følger analysen, indtil du selv ændrer det.</p></div>` : '';
   const tid = `<div class="card kap">${fra}${kilde}
-      <div class="sl hoved"><label for="k-min">Tid om ugen, der kan disponeres</label><output id="k-min-o" for="k-min">${kapTid(K.min)}</output>
-        <input type="range" id="k-min" data-kap="min" data-fk="k-min" min="0" max="${maks}" step="15" value="${Math.round(K.min)}"><div class="sl-skala"><span>0</span><span>${maks / 60} timer</span></div></div>
+      <div class="sl hoved"><label for="k-min">Tid om ugen, der kan disponeres<span class="sr"> i minutter</span></label><output id="k-min-o" for="k-min">${kapTid(K.min)}</output>
+        <input type="range" id="k-min" data-kap="min" data-fk="k-min" min="0" max="${maks}" step="1" value="${K.min}" aria-valuetext="${kapTid(K.min)}"><div class="sl-skala"><span>0</span><span>${maks / 60} timer</span></div>
+        <p class="kap-n kap-trin">Skyderen lander på hele kvarter, når du trækker i den. Felterne nedenfor tager det præcise tal.<span class="kun-tast"> Piletasterne flytter ét minut, Page Up og Page Down et kvarter.</span></p></div>
       <div class="kap-f">
         <div><label class="felt" for="k-t">Timer</label><input type="number" id="k-t" data-kap="t" data-fk="k-t" min="0" max="40" value="${Math.floor(Math.round(K.min) / 60)}" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
         <div><label class="felt" for="k-m">Minutter</label><input type="number" id="k-m" data-kap="m" data-fk="k-m" min="0" max="59" value="${Math.round(K.min) % 60}" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
         <div><label class="felt" for="k-uger">Arbejdsuger om året</label><input type="number" id="k-uger" data-kap="uger" data-fk="k-uger" min="30" max="52" value="${K.uger}" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
         <div><label class="felt" for="k-dag">En arbejdsdag, timer</label><input type="number" id="k-dag" data-kap="dag" data-fk="k-dag" min="6" max="12" step="0.5" value="${K.dag}" inputmode="decimal" autocomplete="off" spellcheck="false"></div>
       </div>
-      <dl class="of-g"${K.min >= 5 ? '' : ' hidden'}>
+      <dl class="of-g"${K.min >= 1 ? '' : ' hidden'}>
         <div class="of"><dt>Om ugen</dt><dd><span data-ko="uge">${storTid(K.min)}</span></dd></div>
         <div class="of"><dt>Om året</dt><dd><span data-ko="aar">${storTid(aarMin(K.min, K.uger))}</span></dd></div>
-        <div class="of"><dt>Om måneden, cirka</dt><dd><span data-ko="maaned">${heltal(k.maaned)}</span><small>timer</small></dd></div>
-        <div class="of"><dt>De næste 90 dage, cirka</dt><dd><span data-ko="dage90">${heltal(k.dage90)}</span><small>timer</small></dd></div>
+        <div class="of"><dt>Om måneden, cirka</dt><dd><span data-ko="maaned">${storTid(kapCa(k.maaned * 60))}</span></dd></div>
+        <div class="of"><dt>De næste 90 dage, cirka</dt><dd><span data-ko="dage90">${storTid(kapCa(k.dage90 * 60))}</span></dd></div>
       </dl>
-      ${K.min >= 1 ? `<p class="kap-n">I timer svarer det til cirka ${heltal(k.aar / K.dag)} arbejdsdage à ${tal(K.dag, K.dag % 1 ? 1 : 0)} timer om året. Det er en omregning. Tiden ligger spredt over ugerne og er ikke hele dage.</p>${sammen}` : ''}
-      <details class="tabel"${K.min >= 5 ? '' : ' hidden'}><summary>Sådan er det regnet</summary><ul class="kap-reg">
-        <li>Om ugen: hele minutter. Alle andre tal er regnet ud fra ugens minutter, ikke ud fra et afrundet timetal.</li>
+      ${K.min >= 1 ? (dageAar >= 1
+        ? `<p class="kap-n">I timer svarer det til cirka ${antal(Math.round(dageAar), 'arbejdsdag', 'arbejdsdage')} à ${tal(K.dag, K.dag % 1 ? 1 : 0)} timer om året. Det er en omregning. Tiden ligger spredt over ugerne og er ikke hele dage.</p>${sammen}`
+        : `<p class="kap-n">${stor(kapTid(K.min))} om ugen er ${kapTid(aarMin(K.min, K.uger))} om året. Det er en samlet mængde. Minutterne ligger spredt over ugerne og bliver ikke til sammenhængende tid af sig selv.</p>${an ? sammen : ''}`) : ''}
+      <details class="tabel"${K.min >= 1 ? '' : ' hidden'}><summary>Sådan er det regnet</summary><ul class="kap-reg">
+        <li>Om ugen: hele minutter. Skyder, felter, tabel og kopi bruger det samme tal. Alle andre tal er regnet ud fra ugens minutter, ikke ud fra et afrundet timetal.</li>
         <li>Om året: ugens minutter gange arbejdsuger om året. ${kapTid(K.min)} × ${K.uger} uger = ${kapAar(K.min, K)}. Hvert område regnes på samme måde, så områderne tilsammen giver totalen.</li>
-        <li>Om måneden: årets tid delt med 12, afrundet til hele timer.</li>
-        <li>De næste 90 dage: årets tid gange 90 delt med 365, afrundet til hele timer. Ferie og helligdage er dermed fordelt jævnt.</li>
-        <li>Arbejdsdage: årets tid delt med længden af en arbejdsdag. Det er en omregning af timer, ikke hele dage i kalenderen.</li>
+        <li>Om måneden: årets tid delt med 12. Under en time vises minutter, op til ti timer er tallet afrundet til fem minutter, og derefter til hele timer.</li>
+        <li>De næste 90 dage: årets tid gange 90 delt med 365, afrundet på samme måde. Ferie og helligdage er dermed fordelt jævnt.</li>
+        <li>Arbejdsdage: årets tid delt med længden af en arbejdsdag. Det er en omregning af timer, ikke hele dage i kalenderen. Under én arbejdsdag om året vises omregningen ikke.</li>
         <li>Blokke à 90 minutter er sammenhængende tid mellem kl. 8 og 17 uden aftaler. De kan kun tælles i en kalender med klokkeslæt.</li>
       </ul></details></div>`;
   const mangler = !!an && an.mere > 0;
   const raekke = (o, i) => {
     const v = sc.ford[o.id] || 0, aaben = K.aaben === o.id, sv = sc.svar[o.id] || {};
     return `<div class="kap-r"><div class="kap-rt"><b><span>${i + 1}</span>${esc(o.navn)}</b><em data-kv="${o.id}">${v ? kapTid(v) + `<small>${kapAar(v, K)} om året</small>` : '–'}</em></div>
-      <input type="range" data-kap="omr" data-id="${o.id}" data-fk="ko-${o.id}" min="0" max="${Math.max(loft, v)}" step="${trin}" value="${v}" aria-label="${esc(o.navn)}, minutter om ugen">
+      <input type="range" data-kap="omr" data-id="${o.id}" data-fk="ko-${o.id}" min="0" max="${Math.max(loft, v)}" step="1" value="${v}" aria-label="${esc(o.navn)}, minutter om ugen" aria-valuetext="${kapTid(v)}">
       <p class="kap-p" data-kp="${o.id}">${kapHjaelp(o, v)}</p>
       <button class="link" data-a="kap-aaben" data-id="${o.id}" data-fk="ka-${o.id}" aria-expanded="${aaben}">${aaben ? 'Luk' : 'Tast tiden og gør det konkret'}</button>
       ${aaben ? `<div class="kap-d">
         <div class="kap-f"><div><label class="felt" for="ot-${o.id}">Timer om ugen</label><input type="number" id="ot-${o.id}" data-kap="ot" data-id="${o.id}" data-fk="ot-${o.id}" min="0" max="40" value="${Math.floor(v / 60)}" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
-          <div><label class="felt" for="om-${o.id}">Minutter</label><input type="number" id="om-${o.id}" data-kap="om" data-id="${o.id}" data-fk="om-${o.id}" min="0" max="55" step="5" value="${v % 60}" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
+          <div><label class="felt" for="om-${o.id}">Minutter</label><input type="number" id="om-${o.id}" data-kap="om" data-id="${o.id}" data-fk="om-${o.id}" min="0" max="59" step="1" value="${v % 60}" inputmode="numeric" autocomplete="off" spellcheck="false"></div>
           <div><label class="felt" for="on-${o.id}">Områdets navn</label><input type="text" id="on-${o.id}" data-kap="navn" data-id="${o.id}" data-fk="on-${o.id}" maxlength="50" value="${esc(o.navn)}" autocomplete="off" spellcheck="false"></div></div>
         ${KAP_SPM.map(q => `<label class="felt" for="q-${o.id}-${q[0]}">${q[1]}</label><textarea id="q-${o.id}-${q[0]}" data-kap="svar" data-id="${o.id}" data-q="${q[0]}" rows="2" maxlength="400" autocomplete="off" spellcheck="false">${esc(sv[q[0]] || '')}</textarea>`).join('')}
         <p class="kap-n">Spørgsmålene er frivillige. Svar kun på dem, der hjælper dig.</p>
@@ -4106,7 +4231,7 @@ function vKapacitet() {
       <div class="opt" role="group" aria-label="Scenarier">${K.sc.map((s, i) => `<button data-a="kap-sc" data-i="${i}" data-fk="ksc-${i}" aria-pressed="${i === K.aktiv}">${esc(s.navn)}</button>`).join('')}${K.sc.length < 3 ? '<button data-a="kap-sc-ny" data-fk="ksc-ny">+ Nyt scenarie med samme fordeling</button><button data-a="kap-sc-tom" data-fk="ksc-tom">+ Tomt scenarie</button>' : ''}</div>
       <dl class="kap-s" id="kap-status">${kapStatus(K, sum)}</dl>
       <div class="kap-bar" id="kap-bar" role="img" aria-label="Fordelingen af ${kapTid(K.min)} om ugen">${kapBar(K, sc)}</div>
-      ${over ? `<p class="fejl" role="alert">Der er fordelt mere tid, end der er. Skru ned på et område, eller lad fordelingen blive tilpasset. <button class="link" data-a="kap-tilpas" data-fk="k-min">Tilpas fordelingen</button></p>` : ''}
+      ${over ? `<p class="fejl" role="alert">Der er fordelt ${kapTid(overMin)} mere om ugen, end der er. Fordelingen er en kladde, indtil den stemmer. Skru ned på et område, eller lad alle områder blive skruet ned i samme forhold. <button class="link" data-a="kap-tilpas" data-fk="k-tilpas">Tilpas fordelingen</button></p>` : ''}
       ${K.omr.map(raekke).join('')}
       ${forslag.length ? `<fieldset><legend>${an.p.egen ? 'Fra dit mandat og det, der får for lidt af din tid' : 'Fra eksemplets mandat og det, der får for lidt tid'}</legend><div class="opt">${forslag.map((n, i) => `<button data-a="kap-ny" data-navn="${esc(n)}" data-fk="kfs-${i}">+ ${esc(n)}</button>`).join('')}</div></fieldset>` : ''}
       <div class="kap-ny"><div><label class="felt" for="k-ny">Eget område</label><input type="text" id="k-ny" data-fk="k-ny" maxlength="50" placeholder="For eksempel opkøbet eller successionen" autocomplete="off" spellcheck="false"></div><button class="btn btn-ghost btn-sm" data-a="kap-ny">Tilføj</button></div>
@@ -4118,17 +4243,32 @@ function vKapacitet() {
   const F = an ? fremFordeling(an.p.id, an.r) : null, harFrem = !!F && !F.eksempel && F.lagt.length > 0;
   if (S.fp === 'frem' && !harFrem) S.fp = 'efter';
   const kalender = an && K.min >= 15 ? `<h2 class="mellem">Kalenderen: i dag, efter valgene og fremover</h2>
-    <p class="under">${harFrem ? 'Din fordeling, lagt i de største ledige huller i kalenderen uge for uge. Tid til det uforudsete lægges ikke ind. Den står åben.' : 'Fordel tiden ovenfor. Så vises den her som den tredje tilstand.'} ${grundlag(an.p, an.m)}</p>
+    <p class="under">${harFrem ? 'Din fordeling, lagt i de største ledige huller i kalenderen uge for uge. Tid til det uforudsete lægges ikke ind. Den står åben.' : over ? 'Fordelingen stemmer ikke endnu. Den vises her som den tredje tilstand, når den er tilpasset.' : 'Fordel tiden ovenfor. Så vises den her som den tredje tilstand.'} ${grundlag(an.p, an.m)}</p>
     <div class="card" data-tilstand="${S.fp}"><div style="display:flex;justify-content:flex-end;margin-bottom:12px">${skift('fp', S.fp, harFrem)}</div>${aftryk(S.fp, an.p, an.r, { alle: true, frem: harFrem ? F : null })}</div>` : '';
   const valgte = K.omr.filter(o => sc.ford[o.id]);
-  const ark = `<div class="paper tekst" id="doc">
-      <p class="p-kicker">Fordeling · ${esc(sc.navn)}${an && !an.p.egen ? ' · konstrueret eksempel' : ''}</p>
+  const raekkerOmr = valgte.map(o => `<tr><th scope="row">${esc(o.navn)}</th><td>${kapTid(sc.ford[o.id])}</td><td>${kapAar(sc.ford[o.id], K)}</td></tr>`).join('');
+  // Er der fordelt for meget, er arket en kladde: Det viser tilgængelig tid, fordelt tid og overskridelsen og kan ikke forveksles med et resultat.
+  const ark = over ? `<div class="paper tekst kladde" id="doc">
+      ${kildeLinje(null, kapKilde(K))}
+      <p class="p-kicker">Fordeling · ${esc(sc.navn)} · kladde</p>
+      <h2>Kladde: Der er fordelt ${kapTid(overMin)} mere om ugen, end der er.</h2>
+      <p class="u">Fordelingen stemmer ikke endnu. Den kan ikke kopieres, udskrives som færdig eller føres over i planen, før den fordelte tid højst er den tilgængelige. Regnet med ${K.uger} arbejdsuger om året.</p>
+      <div class="pt-wrap" tabindex="0" role="region" aria-label="Tabel"><table class="pt"><thead><tr><th scope="col">Område</th><th scope="col">Om ugen</th><th scope="col">Om året</th></tr></thead><tbody>
+        ${raekkerOmr}
+        <tr class="sum"><th scope="row">Fordelt i alt</th><td>${kapTid(sum)}</td><td>${kapAar(sum, K)}</td></tr>
+        <tr><th scope="row">Tilgængelig tid</th><td>${kapTid(K.min)}</td><td>${kapAar(K.min, K)}</td></tr>
+        <tr class="over"><th scope="row">Fordelt for meget</th><td>${kapTid(overMin)}</td><td>${kapAar(overMin, K)}</td></tr>
+      </tbody></table></div>
+      <p class="note">Skru ned på et område, eller vælg "Tilpas fordelingen". Så skrues alle områder ned i samme forhold. Dine prioriteringer ændres ikke, før du selv vælger det.</p>
+    </div>` : `<div class="paper tekst" id="doc">
+      ${kildeLinje(null, kapKilde(K))}
+      <p class="p-kicker">Fordeling · ${esc(sc.navn)}</p>
       <h2>${stor(kapTid(K.min))} om ugen. ${kapAar(K.min, K)} om året.</h2>
       <p class="u">Regnet med ${K.uger} arbejdsuger om året.${an ? ' Tiden er hentet fra analysen af ' + esc(pTitel(an.p)) + ' og er et beregnet potentiale. Den er ikke realiseret, før valgene er aftalt og gennemført.' : ''}</p>
       ${valgte.length || K.min - sum > 0.5 ? `<div class="pt-wrap" tabindex="0" role="region" aria-label="Tabel"><table class="pt"><thead><tr><th scope="col">Område</th><th scope="col">Om ugen</th><th scope="col">Om året</th></tr></thead><tbody>
-        ${valgte.map(o => `<tr><th scope="row">${esc(o.navn)}</th><td>${kapTid(sc.ford[o.id])}</td><td>${kapAar(sc.ford[o.id], K)}</td></tr>`).join('')}
+        ${raekkerOmr}
         ${K.min - sum > 0.5 ? `<tr><th scope="row">Ikke fordelt</th><td>${kapTid(K.min - sum)}</td><td>${kapAar(K.min - sum, K)}</td></tr>` : ''}
-        <tr class="sum"><th scope="row">I alt</th><td>${kapTid(Math.max(K.min, sum))}</td><td>${kapAar(Math.max(K.min, sum), K)}</td></tr>
+        <tr class="sum"><th scope="row">I alt</th><td>${kapTid(K.min)}</td><td>${kapAar(K.min, K)}</td></tr>
       </tbody></table></div>` : ''}
       ${valgte.map(o => { const sv = sc.svar[o.id] || {}, besv = KAP_SPM.filter(q => (sv[q[0]] || '').trim()); return `<h3>${esc(o.navn)}</h3><p>For eksempel: ${esc(kapPraksis(o.id, sc.ford[o.id]))}</p>${besv.length ? `<dl class="kap-sv">${besv.map(q => `<dt>${q[1]}</dt><dd>${esc(sv[q[0]].trim())}</dd>`).join('')}</dl>` : ''}`; }).join('')}
       <p class="note">Fordelingen er dine egne prioriteringer. Eksemplerne viser, hvad tiden kan blive til. De lover ikke et resultat. Tiden får først værdi, når den er brugt.</p>
@@ -4152,8 +4292,9 @@ function vKapacitet() {
     <h1>Hvad skal tiden <em>bruges til?</em></h1>
     <p class="hint">Tid, der bliver fri, har først værdi, når den får et formål. Se, hvor meget tid det drejer sig om, og fordel den på det, rollen kræver nu.</p>
     ${tid}
-    ${K.min >= 5 ? fordeling + kalender + ark : kapNul(an)}
-    <div class="row">${videre}${K.min >= 5 ? printKnap() + kopiKnap('#doc', 'Kopiér fordelingen') : ''}${tilbage}</div>
+    ${visFord ? fordeling + kalender + ark : kapNul(an)}
+    ${over ? `<div class="kap-spaer" id="kap-spaer" role="group" aria-label="Fordelingen er en kladde"><p><b>Fordelingen er en kladde.</b> Den kan ikke kopieres eller udskrives som færdig, før den stemmer: Der er fordelt ${kapTid(overMin)} mere om ugen, end der er.</p><button class="btn btn-red" data-a="kap-tilpas" data-fk="k-tilpas2">Tilpas fordelingen</button></div>` : ''}
+    <div class="row">${videre}${visFord && !over ? printKnap() + kopiKnap('#doc', 'Kopiér fordelingen') : ''}${tilbage}</div>
   </section>`;
 }
 SIDE_VIS.kapacitet = vKapacitet;
@@ -4225,7 +4366,7 @@ function tagUdgangspunkt() {
     kerne: kerneIdx().map(i => ({ navn: kerneNavn(i), min: R.kerne[i].foer / u })), udenfor: R.udenfor.foer / u,
     job: js ? js.tekst : '', pot: R.kalenderFri / u, kat: KAT_ORDEN.map(k => R.fri[k] / u), plus: R.plusSum / u, netto: R.netto / u,
     valg: M.grupper.filter(g => R.grupper[g.id].aendret).map(g => { const G = R.grupper[g.id]; return { t: g.t, h: handlingTekst(g, V[g.id]), d: (G.plusM + G.plusE - G.fri) / u }; }).concat(nyeFor(P.id).map(n => ({ t: n.t, h: 'Læg til', d: nytMoedeMin(n, u) / u }))),
-    ford: K.fra === P.id ? K.omr.filter(o => sc.ford[o.id]).map(o => ({ navn: o.navn, min: sc.ford[o.id] })) : [],
+    ford: K.fra === P.id && !kapOver() ? K.omr.filter(o => sc.ford[o.id]).map(o => ({ navn: o.navn, min: sc.ford[o.id] })) : [],   // en kladde gemmes ikke som en del af udgangspunktet
     mangler: forLidt().slice(0, 3) };
 }
 function planKlik(a, el, fk) {
@@ -4330,6 +4471,7 @@ function vPlan() {
       <div class="card"><p>Den kalender, der ligger i profilen nu, har ingen valg endnu. Opfølgningen på det, du satte i gang, står nedenfor. Vil du lægge nye valg til, så vurdér den nye periode i trin 3.</p>
         <div class="row"><button class="btn btn-ghost btn-sm" data-a="trin" data-t="${M.grupper.length ? 3 : 2}">${M.grupper.length ? 'Vurdér den nye periode' : 'Læg møderne ind'}</button></div></div>
       <div class="paper tekst" id="doc">
+        ${kildeLinje(P)}
         <p class="p-kicker">De første 90 dage · opfølgning · ${esc(pTitel(P))}</p>
         <h2>Hvad skete der?</h2>
         ${dag0}
@@ -4352,16 +4494,20 @@ function vPlan() {
   const misterTekst = (mister ? stor(mister) + '. ' : '') + 'Sig, hvad de får i stedet, før du bliver væk: en fast 1:1, en åben halv time eller et besøg hvert kvartal.';
   const regler = reglerListe(D.aendrede);
   const kraefter = D.kraft.map(([k, m]) => `<li><b>${esc(KRAFT[k])}</b><em>${uT(m / R.uger)}</em><span>${MODTRAEK[k]}</span></li>`).join('');
-  const K = S.kap, sc = K.sc[K.aktiv] || K.sc[0], ford = K.fra === P.id ? K.omr.filter(o => sc.ford[o.id]) : [];
+  // Er der fordelt mere tid, end der er, er fordelingen en kladde. Den føres ikke over i planen, før den stemmer.
+  const K = S.kap, sc = K.sc[K.aktiv] || K.sc[0], fordOver = K.fra === P.id ? kapOver() : 0, ford = K.fra === P.id && !fordOver ? K.omr.filter(o => sc.ford[o.id]) : [];
   const adresse = ret === 'mere' ? `<p>Her lægges der tid til. De nye møder bookes først, og derefter aftales det, hvad der skal vige for dem.</p>
       <ul class="udl-l">${D.nye.map(n => `<li><b>${esc(n.t)}</b><em>+${uT(nytMoedeMin(n, R.uger) / R.uger)}</em><span>${FREKVENS[n.f]} · ${varighed(n.min)}</span></li>`).join('')}</ul>`
+    : fordOver ? `<p>Fordelingen af tiden er en kladde og er derfor ikke med i planen: Der er fordelt ${kapTid(fordOver)} mere om ugen, end der er.</p>
+      <p><button class="btn btn-ghost btn-sm" data-a="kap-tilpas" data-fk="plan-tilpas">Tilpas fordelingen</button> <button class="btn btn-ghost btn-sm" data-a="kap-fra" data-p="${P.id}">Se fordelingen</button></p>`
     : ford.length ? `<p>Tid, der ikke er booket, bliver let brugt af andre. Læg den i kalenderen, samme dag mødet forsvinder.</p>
       <ul class="udl-l">${ford.map(o => `<li><b>${esc(o.navn)}</b><em>${kapTid(sc.ford[o.id])}</em><span>${(sc.svar[o.id] && sc.svar[o.id].hvornaar) ? 'I kalenderen: ' + esc(sc.svar[o.id].hvornaar) : 'For eksempel: ' + esc(kapPraksis(o.id, sc.ford[o.id]))}</span></li>`).join('')}</ul>`
     : `<p>Tid, der ikke er booket, bliver let brugt af andre. ${friUge() >= 5 ? 'Der er ' + kapTid(friUge()) + ' om ugen at give et formål.' : ''}</p><p><button class="btn btn-ghost btn-sm" data-a="kap-fra" data-p="${P.id}">Fordel tiden først</button></p>`;
   return `<section>${top}
     ${statusKort()}
     <div class="paper tekst" id="doc">
-      <p class="p-kicker">De første 90 dage · ${esc(pTitel(P))}${P.egen ? '' : ' · konstrueret eksempel'}</p>
+      ${kildeLinje(P)}
+      <p class="p-kicker">De første 90 dage · ${esc(pTitel(P))}</p>
       <h2>${ret === 'mere' ? 'Mødetiden går fra ' + uT(R.vis.basis) + ' til ' + uT(R.vis.efter) + ' om ugen. Mere, ikke mindre.' : ret === 'beskyt' ? 'Beskyt det, der virker. Justér resten.' : 'Mødetiden går fra ' + uT(R.vis.basis) + ' til ' + uT(R.vis.efter) + ' om ugen, hvis valgene holder'}</h2>
       ${tidsKaede(R, true)}
       <p class="u">Planen er dannet af valgene: ${antal(D.aendrede.length + D.nye.length, 'valg', 'valg')}. Ændrer du en vurdering, følger planen med. Tallene er et beregnet potentiale, indtil du har registreret, hvad der blev aftalt og gennemført.</p>
@@ -4387,7 +4533,7 @@ function vPlan() {
 
       <h3>Tiden får en adresse</h3>
       ${adresse}
-      ${M.skematisk ? '' : `<dl class="tal"><div><dt>Blokke à 90 minutter om ugen</dt><dd>${tal(R.fokusFoer / R.uger)} <i>→</i> ${tal(R.fokusEfter / R.uger)}</dd></div>${ki.length && mandatOK() ? `<div><dt>Første adresse</dt><dd style="font-size:17px;line-height:1.35">${esc(kerneNavn(ki[0]))}</dd></div>` : ''}</dl>`}
+      ${M.skematisk ? '' : `<dl class="tal"><div><dt>Blokke à 90 minutter om ugen</dt><dd>${tal(R.fokusFoer / R.uger)} <i>→</i> ${tal(R.fokusEfter / R.uger)}</dd></div>${ki.length && mandatOK() ? `<div><dt>Første adresse</dt><dd style="font-size:17px;line-height:1.35;white-space:normal">${esc(kerneNavn(ki[0]))}</dd></div>` : ''}</dl>`}
 
       ${kraefter ? `<h3>Når tyngdekraften trækker</h3>
       <p class="u">De forklaringer, du har valgt, forsvinder ikke, fordi kalenderen ændres. Her er de største, i tid om ugen, med et modtræk til hver.</p>
@@ -4428,7 +4574,7 @@ SIDE_VIS.plan = vPlan;
    ============================================================ */
 
 const printKnap = () => UDSKRIFT ? '<button class="btn btn-ghost btn-sm" data-a="print">Udskriv eller gem som PDF</button>' : '';
-const kopiKnap = (sel, tekst) => `<button class="btn btn-ghost btn-sm" data-a="kopi" data-sel="${sel}">${tekst}</button>`;
+const kopiKnap = (sel, tekst) => `<button class="btn btn-ghost btn-sm" data-a="kopi" data-sel="${sel}" data-fk="kopi-doc">${tekst}</button>`;
 function eksempler() {
   return PROFILER.map(p => { const { r } = resultatFor(p.id); return { p, r, ret: retning(r), m: r.vis.basis, pot: r.vis.pot, plus: r.vis.plusSum, netto: r.vis.netto, efter: r.vis.efter }; });
 }
@@ -4603,9 +4749,9 @@ function vManual() {
       </ul>
 
       ${h(6)}
-      <p>Tid, der bliver fri, har først værdi, når den får et formål. Siden viser, hvor meget tid det drejer sig om: om ugen, om måneden, de næste 90 dage og om året. Forudsætningerne står fremme og kan ændres. Otte timer om ugen i 46 arbejdsuger er 368 timer om året. Et år regnes som ugens minutter gange arbejdsugerne, så områderne tilsammen giver totalen. Måned og 90 dage er afrundet til hele timer.</p>
+      <p>Tid, der bliver fri, har først værdi, når den får et formål. Siden viser, hvor meget tid det drejer sig om: om ugen, om måneden, de næste 90 dage og om året. Forudsætningerne står fremme og kan ændres. Otte timer om ugen i 46 arbejdsuger er 368 timer om året. Et år regnes som ugens minutter gange arbejdsugerne, så områderne tilsammen giver totalen. Måned og 90 dage er cirkatal. Små mængder vises i minutter.</p>
       <p>Der er forskel på samlet tid og tid, der hænger sammen. Er tiden hentet fra en analyse med klokkeslæt, viser siden også, hvor mange blokke à 90 minutter og hvor mange formiddage uden aftaler kalenderen har, før og efter.</p>
-      <p>Tiden fordeles på syv områder, som kan omdøbes, fjernes og suppleres med dine egne. Det, der får for lidt af din tid, og bidragene fra dit mandat står som forslag. Der kan ikke fordeles mere tid, end der er, og tid, der ikke er fordelt, er også et valg. For hvert område er der syv frivillige spørgsmål, som gør tiden til adfærd.</p>
+      <p>Tiden fordeles på syv områder, som kan omdøbes, fjernes og suppleres med dine egne. Det, der får for lidt af din tid, og bidragene fra dit mandat står som forslag. Der kan ikke fordeles mere tid, end der er, og tid, der ikke er fordelt, er også et valg. Skydere, felter og rapport regner i hele minutter og viser det samme tal. Bliver tiden mindre end det, der allerede er fordelt, er fordelingen en kladde: Den kan ikke kopieres, udskrives som færdig eller føres over i planen, før den stemmer. For hvert område er der syv frivillige spørgsmål, som gør tiden til adfærd.</p>
       <p>"Indsæt et eksempel" følger den tid, der er. Er der under halvanden time om ugen, foreslår det én ting: forberedelse af én beslutning. Minutter fra forskellige uger lægges ikke sammen til en blok. Du kan lave op til tre scenarier, enten med samme fordeling eller tomme, og du kan prøve din fordeling på et konstrueret eksempel. Det vælger du selv i din egen analyse. Intet følger med over i eksemplerne.</p>
       <p>Kalenderen vises i tre tilstande: i dag, efter valgene og fremover. I den tredje er din fordeling lagt i de største ledige huller, uge for uge. Placeringen er et forslag. Peger analysen på, at du skal lægge tid til, er der ikke noget at fordele. Så spørger siden, hvor tiden skal komme fra.</p>
 
@@ -4987,7 +5133,7 @@ function vKilder() {
         <li>Tid, der kan disponeres, er forskellen. De tre tal er de samme i analysen, fordelingen, kalenderen, rapporten og planen.</li>
         <li>Tid, der kræver andres accept, et forsøg eller en afklaring, står for sig. Den er ikke realiseret, før den er aftalt.</li>
         <li>De andre deltageres tid tæller kun, når selve mødet bliver kortere, sjældnere eller nedlagt. Afsenderen af en orientering er regnet til ${AFSENDER_STD} minutter ekstra pr. gang, kan rettes.</li>
-        <li>Årstal er ugens hele minutter gange arbejdsuger om året. Så giver områderne tilsammen totalen. Begge tal kan ændres. Måned og 90 dage er afrundet til hele timer.</li>
+        <li>Årstal er ugens hele minutter gange arbejdsuger om året. Så giver områderne tilsammen totalen. Begge tal kan ændres. Måned og 90 dage er cirkatal: minutter under en time, fem minutter op til ti timer og derefter hele timer.</li>
         <li>Tal for en del af kalenderen er afrundet til hele minutter fra det nøjagtige tal. Hvor delene tilsammen er hele mødetiden, er de afrundet, så de giver summen. Andre steder kan en sum afvige med få minutter. Rollekortet viser timer med én decimal.</li>
         <li>Regler og forsøg er fremskrivninger af historikken. De er ikke gennemførte ændringer.</li>
       </ul>
@@ -5064,7 +5210,8 @@ function vDirektion() {
     ${Object.keys(fra).length ? '<p><button class="link" data-a="dir-alle" data-fk="dir-alle">Slå alle til igen</button></p>' : ''}
 
     <div class="paper tekst" id="doc" style="margin-top:34px">
-      <p class="p-kicker">Direktionen samlet · konstrueret eksempel</p>
+      ${kildeLinje()}
+      <p class="p-kicker">Direktionen samlet</p>
       <h2>${r.til.length ? 'Hvis ' + (r.til.length === D.aendringer.length ? 'alle ' + r.til.length : r.til.length + ' af ' + D.aendringer.length) + ' ændringer gennemføres' : 'Ingen ændringer er valgt'}</h2>
       <p class="u">Et beregnet scenarie. Det viser, hvor tiden og ansvaret flytter hen. Det viser ikke, om beslutningerne bliver bedre.</p>
 
