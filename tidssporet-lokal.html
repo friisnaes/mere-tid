@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="version" content="0.7.1">
+<meta name="version" content="0.8.0">
 <title>Tidssporet · udgave uden internet | Friisnæs</title>
 <meta name="description" content="Hvor i din kalender kan man se jeres strategi? Undersøg forskellen på det, du er ansat til, og det, du bruger tiden på. Udgave uden internet.">
 <meta name="author" content="Thomas Friisnæs">
@@ -758,6 +758,37 @@
     .tekst.en .sig{font-size:14pt;margin:6pt 0 4pt}
     .tekst.en .pk{margin:2pt 0 4pt 14pt}
   }
+
+/* Kalenderscanningen */
+.scan-baand{margin:34px 0 8px;padding:24px 24px 26px;border:1px solid var(--rule-2);border-left:3px solid var(--red);background:var(--ink-2)}
+.scan-baand h2{font-size:clamp(24px,4.4vw,34px);line-height:1.15;margin:6px 0 12px;font-weight:400}
+.scan-baand p{max-width:62ch}
+.scan-k{font-size:13px;letter-spacing:.04em;color:var(--rose);margin:0}
+.scan-tillid{color:var(--txt-2);font-size:14px;margin:10px 0 16px}
+.scan-per{margin-top:18px}
+.scan-vej{margin-top:10px}
+.scan-vej summary{cursor:pointer;color:var(--rose);text-decoration:underline;text-underline-offset:3px}
+.scan-vej .pk{margin-top:10px}
+.scan-res{margin-top:22px}
+.scan-stor{font-size:clamp(46px,9vw,76px);font-weight:300;line-height:1;margin:0;color:#fff;font-variant-numeric:tabular-nums}
+.scan-under{color:var(--txt-2);margin:8px 0 18px;max-width:60ch}
+.scan-uger{margin:8px 0 6px}
+.scan-uger svg{display:block;width:100%;height:120px}
+.scan-uger rect{fill:var(--red)}
+.scan-uger rect:hover{fill:var(--red-l)}
+.scan-uger .l48{stroke:var(--txt-3);stroke-width:1;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+.scan-uger figcaption{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--txt-3);margin-top:6px}
+.scan-tal dd small{font-size:14px;color:var(--txt-2);margin-left:4px}
+.scan-top li{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.scan-top strong{font-weight:400;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scan-top strong small{color:var(--txt-2);font-size:12px}
+.tabel-rul{overflow-x:auto;margin-top:12px}
+.spar-tabel{border-collapse:collapse;width:100%;font-size:14px}
+.spar-tabel caption{text-align:left;color:var(--txt-2);padding-bottom:8px}
+.spar-tabel th,.spar-tabel td{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+.spar-tabel th{font-weight:500;color:var(--txt-2)}
+.spar-tabel .tal-c{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media print{.scan-baand,.scan-per,.scan-vej{display:none}}
 </style>
 
 <button class="skip" data-a="spring">Spring til indholdet</button>
@@ -773,7 +804,7 @@
 <div id="tip" role="status" aria-live="polite"></div>
 
 <script>
-const VERSION = '0.7.1', UDSKRIFT = true, EGNE_FONTE = true, LOKAL = true, BASE = 'https://friisnaes.github.io/mere-tid/', BASE_KORT = 'friisnaes.github.io/mere-tid';
+const VERSION = '0.8.0', UDSKRIFT = true, EGNE_FONTE = true, LOKAL = true, BASE = 'https://friisnaes.github.io/mere-tid/', BASE_KORT = 'friisnaes.github.io/mere-tid';
 /* ============================================================
    Tidssporet · kerne: kalenderopbygning og én fælles regnemotor.
    Ingen DOM her. Alt regnes i hele minutter med fuld præcision.
@@ -1981,7 +2012,8 @@ const SIDER = {
   kort: 'Se en direktørs valg', profiler: 'Undersøg metoden', kapacitet: 'Hvad skal tiden bruges til?', plan: 'De første 90 dage', direktion: 'Direktionen samlet',
   onepager: 'One-pager', manual: 'Manual', virksomhed: 'Til virksomheden', individ: 'Til dig som direktør',
   oplysninger: 'Din kalender og dine oplysninger', teknik: 'Teknisk redegørelse', kilder: 'Metode og kilder',
-  samtale: 'Tal med mig i 20 minutter', min: 'Min egen analyse', laas: 'Min egen analyse'
+  samtale: 'Tal med mig i 20 minutter', min: 'Min egen analyse', laas: 'Min egen analyse',
+  scan: 'Hvad viser din kalender?', sparring: 'Sparringsfil'
 };
 const EGNE_SIDER = ['min', 'kapacitet', 'plan'];   // sider, der også findes i brugerens eget rum
 const SIDE_VIS = {};
@@ -2024,7 +2056,7 @@ Object.defineProperty(S, 'kap', { configurable: true, enumerable: false,
   set(v) { if (S.egenRum) S.kapEgen = v; else S.kapDemo = v; } });
 const harEgen = () => S.egen.moeder.length > 0 || S.egen.kerne.some(k => (k || '').trim()) || !!S.egen.rolle || !!(S.egen.virksomhed || '').trim();
 /* Kladder og åbne felter følger ikke med fra det ene rum til det andet. */
-function rydKladder() { S.form = nyForm(); S.formFejl = null; S.nyt = nytMoede(); S.fjern = null; S.aaben = null; S.nytAaben = false; S.i = 0; S.liste = false; S.flere = false; S.grp = false; S.impMed = 0; if (typeof IMP !== 'undefined') IMP = null; }
+function rydKladder() { S.form = nyForm(); S.formFejl = null; S.nyt = nytMoede(); S.fjern = null; S.aaben = null; S.nytAaben = false; S.i = 0; S.liste = false; S.flere = false; S.grp = false; S.impMed = 0; if (typeof IMP !== 'undefined') { IMP = S.egenRum && IMP_VENTER ? IMP_VENTER : null; if (S.egenRum) IMP_VENTER = null; } }
 /* Et eksempel åbnes, som det er konstrueret. Det, der tidligere er klikket eller skrevet i det, følger ikke med. */
 function nulstilDemo(id) { for (const k of ['valg', 'kerne', 'fire', 'uge', 'nye', 'mangler', 'intet', 'refl', 'reflVis', 'mod', 'andre', 'maalT', 'forloeb']) delete S[k][id]; }
 function aabnDemo(id, ny) {
@@ -2361,6 +2393,7 @@ function menuHtml() {
     <h2>${S.egenRum ? 'Eksemplerne' : 'Tidssporet'}</h2>
     <div class="menu-l">
       <button data-a="trin" data-t="0"${!S.egenRum && !S.side && S.trin === 0 ? ' aria-current="page"' : ''}>Forside</button>
+      ${punkt('scan', 'Gratis. Scan de seneste 1, 2, 3 eller 6 måneder. Filen bliver i din browser.')}
       <button data-a="historie" data-p="ceo"${her('kort')}>Se en direktørs valg<small>2 minutter. Én beslutning i fem billeder. Konstrueret eksempel.</small></button>
       ${punkt('profiler', '20 minutter. Otte konstruerede direktørers kalendere og de fem trin.')}
       <button data-a="profil" data-p="${dp.id}" data-t="5" data-fane="resultat">${esc(pTitel(dp))}<small>Det valgte eksempel: analysen af to måneder</small></button>
@@ -2567,6 +2600,7 @@ function klik(e) {
   if (a === 'nulstil') { if (!P.egen) nulstilDemo(P.id); S.i = 0; return vis(); }
   if (a === 'ryd') { S.valg[P.id] = tomValg(M); S.nye[P.id] = []; delete S.mod[P.id]; S.i = 0; S.fane = 'sorter'; return gaaTil(3); }
   if (a.startsWith('imp-')) return impKlik(a, el, fk);
+  if (a.startsWith('scan-')) return scanKlik(a, el, fk);
   if (a.startsWith('kap-')) return kapKlik(a, el, fk);
   if (a.startsWith('dir-')) return dirKlik(a, el, fk);
   if (a.startsWith('opf-') || a.startsWith('base-')) return planKlik(a, el, fk);
@@ -2955,6 +2989,14 @@ function vForside() {
     </div>
     <p class="hvem kort"><b>Thomas Friisnæs</b><span>Executive coach og Excellence Partner for direktører.</span></p><!--/hero-->
 
+    <div class="scan-baand">
+      <p class="scan-k">Gratis kalenderscanning</p>
+      <h2>Din kalender ved allerede, hvilket job du har.</h2>
+      <p>Du kan bare ikke se det i den. Læg de seneste 1, 2, 3 eller 6 måneder ind, og se på to minutter, hvor tiden faktisk går hen: hvor mange timer der er booket, hvilke møder der fylder mest, og hvor lidt sammenhængende tid der er tilbage.</p>
+      <p class="scan-tillid">Gratis. Uden login og uden e-mail. Filen læses i din browser og sendes ingen steder hen.</p>
+      <button class="btn btn-red" data-a="side" data-s="scan" data-fk="til-scan">Scan min kalender</button>
+    </div>
+
     <h2 class="mellem">Hvad får for lidt af din tid?</h2>
     <ul class="for-lidt">${FOR_LIDT.map(x => `<li>${x}</li>`).join('')}</ul>
     <p class="kp-spm">${SLUT_SPM}</p>
@@ -3203,6 +3245,11 @@ function vMin() {
       <button data-a="kap-fra" data-p="egen"><b>${SIDER.kapacitet}</b><span>Den tid, der kan disponeres, fordelt på det, rollen kræver nu.</span></button>
       <button data-a="profil" data-p="egen" data-t="0" data-side="plan"><b>${SIDER.plan}</b><span>Udgangspunkt, opfølgning og en ny måling.</span></button>
     </div>
+
+    ${n && UDSKRIFT ? `<h2 class="mellem">Vil du sparre om analysen?</h2>
+    <p class="under">Gem en sparringsfil, og send den til din sparringspartner, hvis du vil. Den indeholder tal og kategorier: mødetype, hyppighed, tid om ugen, rolle, vurdering og handling. Ingen mødenavne, ingen deltagere, ikke mandatets ord og intet, du selv har skrevet.</p>
+    <div class="row"><button class="btn btn-ghost btn-sm" data-a="scan-gem" data-fk="scan-gem">Gem sparringsfil</button></div>
+    ${SPAR_GEMT ? '<p class="imp-n" role="status">Filen er gemt i din mappe til overførsler. Du bestemmer selv, om du sender den.</p>' : ''}` : ''}
 
     <h2 class="mellem">Skal du vise skærmen til andre?</h2>
     <p class="under">Luk din analyse først. Forsiden, eksemplerne og menuen er bygget, så de ikke viser dine egne oplysninger. De står kun her og i dine egne trin.</p>
@@ -5561,7 +5608,7 @@ const impRund = m => Math.max(5, Math.round(m / 5) * 5);
 function impAnalyser(kilde, valg, iDag) {
   const nu = iDag || new Date(), idagDn = impDn(nu.getFullYear(), nu.getMonth() + 1, nu.getDate()), wd = (new Date(nu.getFullYear(), nu.getMonth(), nu.getDate()).getDay() + 6) % 7;
   // Sidste hele arbejdsuge: denne uge, hvis det er weekend. Ellers ugen før.
-  const slutMan = idagDn - wd - (wd >= 5 ? 0 : 7), fraDn = slutMan - 26 * 7, tilDn = slutMan + 4;
+  const slutMan = idagDn - wd - (wd >= 5 ? 0 : 7), fraDn = slutMan - (valg.uger > 17 ? 34 : 26) * 7, tilDn = slutMan + 4;   // seks måneder kræver plads til ferieuger
   const alle = kilde.kilde === 'ics' ? icsForekomster(kilde.ev, fraDn, tilDn) : kilde.raa;
   const T = { fundet: kilde.kilde === 'ics' ? kilde.ev.filter(e => !e.rid).length : kilde.raa.length, heldag: 0, weekend: 0, afslaaet: 0, aflyst: 0, fri: 0, dobbelt: 0 };
   // Hvem er "mig"? Den, der står i flest aftaler.
@@ -5595,9 +5642,11 @@ function impAnalyser(kilde, valg, iDag) {
   const foersteMan = brug.length ? Math.min(...brug.map(f => f.man)) : slutMan;
   const vaelg = (antal, spring) => { const l = [], sp = []; for (let m = slutMan; m >= foersteMan && l.length < antal; m -= 7) { if (spring && (ugeMin[m] || 0) < 300) sp.push(m); else l.push(m); } return { l: l.reverse(), sp: sp.reverse() }; };
   const muligt = {};
-  for (const a of [9, 13, 17]) muligt[a] = vaelg(a, valg.spring).l.length >= a;
+  for (const a of [4, 9, 13, 17, 26]) muligt[a] = vaelg(a, valg.spring).l.length >= a;
   let uger = valg.uger;
-  if (!muligt[uger]) uger = muligt[13] && uger > 13 ? 13 : muligt[9] ? 9 : vaelg(9, valg.spring).l.length;
+  // Rækker filen ikke så langt tilbage: den længste periode på mindst to måneder, der kan nås, ellers de uger, der er.
+  if (!muligt[uger] && uger > 17 && vaelg(uger, valg.spring).l.length >= 17) uger = vaelg(uger, valg.spring).l.length;   // seks måneder: så mange uger, der er
+  else if (!muligt[uger]) { const kan = [9, 13, 17].filter(a => a < uger && muligt[a]); uger = kan.length ? kan[kan.length - 1] : Math.min(uger, vaelg(uger, valg.spring).l.length); }
   const V = vaelg(uger, valg.spring), idx = {};
   V.l.forEach((m, i) => { idx[m] = i; });
   if (uger < 4) return { ok: false, uger, muligt, tal: T };
@@ -5642,6 +5691,7 @@ function impAnalyser(kilde, valg, iDag) {
 
 /* --- Brugerfladen: kun i udgaverne med udskrift (nettet og den lokale fil). Den hentede fil lever i hukommelsen, til den er lagt ind i profilen. --- */
 let IMP = null;   // { navn, travl } | { navn, fejl } | { navn, kilde, valg: { uger, spring }, res }
+let IMP_VENTER = null;   // en fil fra scanningen, der skal med ind i den egne analyse, når den åbnes
 const IMP_FEJL = {
   format: 'Filen kunne ikke læses. Tidssporet læser .ics, Googles .zip og CSV fra klassisk Outlook.',
   'ingen-ics': 'Zip-filen indeholder ingen .ics-filer.',
@@ -5698,7 +5748,7 @@ function impKort() {
     const chip = u => `<button data-a="imp-uger" data-v="${u}" data-fk="imp-u${u}" aria-pressed="${r.uger === u}"${r.muligt[u] ? '' : ' disabled'}>${u === 9 ? '2 måneder' : u === 13 ? '3 måneder' : '4 måneder'}<small> · ${u} uger</small></button>`;
     const fra = [T.heldag && antal(T.heldag, 'heldagsaftale', 'heldagsaftaler'), T.weekend && T.weekend + ' i weekenden', T.afslaaet && antal(T.afslaaet, 'afslået', 'afslåede'), T.aflyst && antal(T.aflyst, 'aflyst', 'aflyste'), T.fri && T.fri + ' markeret som ledig tid'].filter(Boolean);
     const top = rigtige.slice(0, 6).map(m => `<li><div><b>${esc(m.t)}</b><span>${esc(KONTEKST[m.k])} · ${antal(m.occ.length, 'gang', 'gange')} · ${kapTid(Math.round(m.total / r.uger))} om ugen</span></div></li>`).join('');
-    return `<div class="card ed-start imp"><p class="maerke">Fundet i ${esc(IMP.navn)}</p>
+    return `<div class="card ed-start imp" id="imp"><p class="maerke">Fundet i ${esc(IMP.navn)}</p>
       <dl class="tal">
         <div><dt>Mødetid om ugen</dt><dd>${storTid(T.timerUge * 60)}</dd></div>
         <div><dt>Møder i perioden</dt><dd>${T.brugt}</dd></div>
@@ -5718,6 +5768,291 @@ function impKort() {
     ${IMP && IMP.fejl ? `<p class="fejl" role="alert">${esc(IMP.fejl)}</p>` : ''}
     <div class="row" style="margin-top:14px"><button class="btn btn-red btn-sm" data-a="imp-fil" data-fk="imp-fil">${per ? 'Hent en ny fil' : 'Vælg kalenderfil'}</button><button class="btn btn-ghost btn-sm" data-a="imp-hjaelp">Sådan eksporterer du</button></div>${input}</div>`;
 }
+
+/* ---------- Hvad viser din kalender? Den gratis scanning ----------
+   Scanningen bruger den samme læsning og analyse som den egne analyse (import.js). Den viser kun det, der kan tælles i
+   kalenderen, og intet om, hvad møderne er værd. Filen og resultatet bliver i browserens hukommelse og gemmes ingen steder.
+   En sparringsfil dannes kun, når brugeren selv beder om den, og den indeholder tal og kategorier, ingen navne og ingen tekst. */
+const SCAN_PERIODER = [[4, '1 måned'], [9, '2 måneder'], [13, '3 måneder'], [26, '6 måneder']];
+const SCAN_UGE = 48;                 // arbejdsugen, som andelen regnes af
+const SPAR_TYPE = 'tidssporet-sparring', SPAR_VERSION = 1;
+let SCAN = { uger: 9 };              // { uger } | + { navn, travl } | + { navn, fejl } | + { navn, kilde, spring, res, tal }
+let SPAR_GEMT = false;
+let SPAR = null;                     // en åbnet sparringsfil: { navn, d } | { navn, fejl }
+const periodeNavn = u => (SCAN_PERIODER.find(p => p[0] === u) || [0, u + ' uger'])[1];
+const scanPct = x => Math.round(x * 100) + ' %';
+
+/* Det, der kan tælles. moeder: grupper med occ = [[dag, start, min], …], dag = uge * 5 + ugedag. Grupper med d0 er ikke møder. */
+function scanTal(moeder, uger, ekstra) {
+  const ugeMin = Array(uger).fill(0), dage = {}, serier = [];
+  let antalM = 0, foer8 = 0, efter17 = 0, serieMin = 0, alle = 0, andreMin = 0;
+  for (const m of moeder) {
+    if (m.d0 || !m.occ || !m.occ.length) continue;
+    const serie = m.f !== 'x';
+    let tot = 0;
+    for (const o of m.occ) {
+      const dag = o[0], start = o[1], min = o[2], u = Math.floor(dag / 5);
+      if (u < 0 || u >= uger) continue;
+      ugeMin[u] += min; tot += min; antalM++;
+      if (start < 480) foer8++;
+      if (start + min > 1020) efter17++;
+      (dage[dag] = dage[dag] || []).push([start, start + min]);
+    }
+    alle += tot; if (serie) serieMin += tot; if (m.ind === 'andre') andreMin += tot;
+    if (serie && tot) serier.push({ t: m.t, k: m.k, f: m.f, n: m.n, gange: m.occ.length, minUge: tot / uger });
+  }
+  // Dage med mindst 90 minutter i træk uden møder mellem kl. 8 og 17. Egne blokke tæller som tid uden møder.
+  let hul = 0;
+  for (let d = 0; d < uger * 5; d++) {
+    const l = (dage[d] || []).slice().sort((a, b) => a[0] - b[0]);
+    let t = 480, ok = false;
+    for (const [a, b] of l) { if (a - t >= 90) { ok = true; break; } t = Math.max(t, b); }
+    if (ok || 1020 - t >= 90) hul++;
+  }
+  serier.sort((a, b) => b.minUge - a.minUge);
+  const halv = Math.floor(uger / 2), snit = l => l.length ? l.reduce((s, x) => s + x, 0) / l.length : 0;
+  return Object.assign({
+    uger, ugeMin, minUge: alle / uger, andel: alle / uger / (SCAN_UGE * 60), moederUge: antalM / uger,
+    serieAndel: alle ? serieMin / alle : 0, andreAndel: alle ? andreMin / alle : 0, hul, dage: uger * 5,
+    foer8Uge: foer8 / uger, efter17Uge: efter17 / uger, foerst: snit(ugeMin.slice(0, halv)), sidst: snit(ugeMin.slice(uger - halv)),
+    top: serier.slice(0, 5)
+  }, ekstra || {});
+}
+
+function scanRegn() {
+  SCAN.res = impAnalyser(SCAN.kilde, { uger: SCAN.uger, spring: SCAN.spring });
+  if (!SCAN.res.ok || !SCAN.res.moeder.some(m => !m.d0)) { SCAN = { uger: SCAN.uger, navn: SCAN.navn, fejl: IMP_FEJL.tom }; return; }
+  const r = SCAN.res, T = r.tal;
+  SCAN.tal = scanTal(r.moeder, r.uger, { ugeNr: r.periode.ugeNr, sprunget: r.periode.sprunget, dobbelt: T.dobbelt, blokke: T.blokke, udenFolk: T.udenFolk,
+    ude: { heldag: T.heldag, weekend: T.weekend, afslaaet: T.afslaaet, aflyst: T.aflyst, fri: T.fri } });
+}
+async function scanVaelg(fil) {
+  SCAN = { uger: SCAN.uger, navn: fil.name, travl: true }; vis();
+  try {
+    if (fil.size > 30e6) throw new Error('stor');
+    const kilde = await impLaesFil(fil.name, await fil.arrayBuffer());
+    SCAN = { uger: SCAN.uger, navn: fil.name, kilde, spring: true }; SPAR_GEMT = false;
+    scanRegn();
+  } catch (e) { SCAN = { uger: SCAN.uger, navn: fil.name, fejl: IMP_FEJL[e && e.message] || IMP_FEJL.format }; }
+  vis('#scan-top');
+  const t = document.getElementById('scan-res'); if (t) t.scrollIntoView({ block: 'start' });
+}
+
+/* ---------- Sparringsfilen ----------
+   Kun tal og faste kategorier. Mødenavne, deltagere, mandatets ord, noter og filens navn kommer ikke med. */
+function sparData() {
+  const d = { type: SPAR_TYPE, version: SPAR_VERSION, dannet: new Date().toISOString().slice(0, 10), arbejdsuge: SCAN_UGE };
+  const anon = (t, i) => Object.assign({}, t, { t: 'Møderække ' + (i + 1) });
+  if (SCAN.tal) { const t = SCAN.tal; d.scan = Object.assign({}, t, { top: t.top.map(anon) }); }
+  if (S.egen.moeder.length) {
+    const { m, r } = resultatFor('egen'), v = valgFor('egen', m), n = S.egen.kerne.filter(k => (k || '').trim()).length;
+    d.analyse = { uger: r.uger, bidrag: n, rolle: EGNE_ROLLER.includes(S.egen.rolle) ? S.egen.rolle : null,
+      moeder: m.grupper.slice().sort((a, b) => b.totalMin - a.totalMin).map((g, i) => {
+        const x = v[g.id] || {};
+        return { nr: i + 1, k: g.k, f: g.f, n: g.n, ind: g.ind, minUge: Math.round(g.totalMin / r.uger), d: x.d || null, h: x.h || null, r: x.r || null, b: typeof x.b === 'number' ? x.b : null };
+      }) };
+    if (!d.scan && S.egen.periode) d.scan = Object.assign(scanTal(S.egen.moeder, S.egen.periode.uger, { ugeNr: S.egen.periode.ugeNr, sprunget: S.egen.periode.sprunget || [] }), {});
+    if (d.scan) d.scan.top = d.scan.top.map(anon);
+  }
+  return d;
+}
+function sparGem() {
+  const d = sparData();
+  if (!d.scan && !d.analyse) return;
+  const uge = d.scan && d.scan.ugeNr ? '-uge-' + d.scan.ugeNr[0] + '-' + d.scan.ugeNr[d.scan.ugeNr.length - 1] : '';
+  const blob = new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }), url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = 'tidssporet-sparring' + uge + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  SPAR_GEMT = true; vis('scan-gem');
+}
+/* En fil udefra læses som data: kun kendte felter, kun tal og faste koder. Alt andet ses bort fra. */
+const talOK = (x, lo, hi) => typeof x === 'number' && isFinite(x) && x >= lo && x <= hi;
+const kodeOK = (x, tabel) => typeof x === 'string' && Object.prototype.hasOwnProperty.call(tabel, x) ? x : null;
+function sparRens(j) {
+  if (!j || j.type !== SPAR_TYPE || j.version !== SPAR_VERSION) throw new Error('type');
+  const d = { dannet: /^\d{4}-\d{2}-\d{2}$/.test(j.dannet) ? j.dannet : null };
+  const s = j.scan;
+  if (s && talOK(s.uger, 1, 60)) {
+    const U = Math.round(s.uger), arr = (l, n, hi) => Array.isArray(l) ? l.slice(0, n).filter(x => talOK(x, 0, hi)) : [];
+    d.scan = { uger: U, ugeMin: arr(s.ugeMin, U, 7 * 1440), ugeNr: arr(s.ugeNr, U, 53), sprunget: arr(s.sprunget, 60, 53) };
+    for (const [k, hi] of [['minUge', 7 * 1440], ['andel', 5], ['moederUge', 500], ['serieAndel', 1], ['andreAndel', 1], ['hul', 300], ['dage', 300], ['foer8Uge', 100], ['efter17Uge', 100], ['foerst', 7 * 1440], ['sidst', 7 * 1440], ['dobbelt', 5000], ['blokke', 5000]])
+      d.scan[k] = talOK(s[k], 0, hi) ? s[k] : 0;
+    d.scan.udenFolk = s.udenFolk === true;
+    d.scan.top = (Array.isArray(s.top) ? s.top.slice(0, 5) : []).map((t, i) => ({ t: 'Møderække ' + (i + 1), k: kodeOK(t && t.k, KONTEKST), f: kodeOK(t && t.f, FREKVENS), n: talOK(t && t.n, 1, 1000) ? t.n : null, gange: talOK(t && t.gange, 0, 2000) ? t.gange : 0, minUge: talOK(t && t.minUge, 0, 7 * 1440) ? t.minUge : 0 }));
+    if (d.scan.ugeMin.length !== U) d.scan.ugeMin = [];
+  }
+  const a = j.analyse;
+  if (a && talOK(a.uger, 1, 60) && Array.isArray(a.moeder)) {
+    d.analyse = { uger: a.uger, bidrag: talOK(a.bidrag, 0, 10) ? a.bidrag : 0, rolle: EGNE_ROLLER.includes(a.rolle) ? a.rolle : null,
+      moeder: a.moeder.slice(0, 200).map((m, i) => ({ nr: i + 1, k: kodeOK(m && m.k, KONTEKST), f: kodeOK(m && m.f, FREKVENS), n: talOK(m && m.n, 1, 1000) ? m.n : null,
+        ind: m && (m.ind === 'mig' || m.ind === 'andre') ? m.ind : null, minUge: talOK(m && m.minUge, 0, 7 * 1440) ? Math.round(m.minUge) : 0,
+        d: kodeOK(m && m.d, DOM), h: kodeOK(m && m.h, HANDLING), r: kodeOK(m && m.r, ROLLER), b: m && (m.b === -1 || talOK(m.b, 0, 9)) ? m.b : null })) };
+  }
+  if (!d.scan && !d.analyse) throw new Error('tom');
+  return d;
+}
+async function sparAabn(fil) {
+  try {
+    if (fil.size > 2e6) throw new Error('stor');
+    SPAR = { navn: fil.name, d: sparRens(JSON.parse(await fil.text())) };
+  } catch (e) { SPAR = { navn: fil.name, fejl: 'Filen er ikke en sparringsfil fra Tidssporet, eller den er ændret.' }; }
+  gaaSide('sparring', false);
+}
+
+function scanKlik(a, el, fk) {
+  if (a === 'scan-fil') { const f = $('#scan-fil'); if (f) { f.value = ''; f.click(); } return; }
+  if (a === 'scan-spar-fil') { const f = $('#spar-fil'); if (f) { f.value = ''; f.click(); } return; }
+  if (a === 'scan-per') {
+    SCAN.uger = Number(el.dataset.v);
+    if (SCAN.kilde) scanRegn();
+    return vis(fk);
+  }
+  if (a === 'scan-spring' && SCAN.kilde) { SCAN.spring = !SCAN.spring; scanRegn(); return vis(fk); }
+  if (a === 'scan-forfra') { SCAN = { uger: SCAN.uger }; SPAR_GEMT = false; vis('#scan-top'); window.scrollTo(0, 0); return; }
+  if (a === 'scan-gem') return sparGem();
+  if (a === 'scan-luk') { SPAR = null; return gaaSide('scan', false); }
+  if (a === 'scan-videre' && SCAN.kilde) {
+    // Den fulde analyse bruger to til fire måneder. Filen følger med og lægges først ind, når brugeren selv vælger det.
+    const uger = Math.max(9, Math.min(17, SCAN.uger));
+    IMP_VENTER = { navn: SCAN.navn, kilde: SCAN.kilde, valg: { uger, spring: SCAN.spring } };
+    IMP_VENTER.res = impAnalyser(IMP_VENTER.kilde, IMP_VENTER.valg);
+    if (IMP_VENTER.res.ok) IMP_VENTER.valg.uger = IMP_VENTER.res.uger;
+    S.egenRum = true; S.side = null; S.i = 0;
+    gaaTil(2);
+    const k = document.getElementById('imp'); if (k) k.scrollIntoView({ block: 'start' });
+  }
+}
+document.addEventListener('change', e => {
+  const t = e.target; if (!t || !t.files || !t.files[0]) return;
+  if (t.id === 'scan-fil') scanVaelg(t.files[0]);
+  if (t.id === 'spar-fil') sparAabn(t.files[0]);
+});
+
+/* ---------- Visningen ---------- */
+function ugeSoejler(t) {
+  if (!t.ugeMin || !t.ugeMin.length) return '';
+  const max = Math.max(...t.ugeMin, SCAN_UGE * 60 * 0.5), B = 600, H = 120, w = B / t.ugeMin.length, linje = H - SCAN_UGE * 60 / Math.max(max, SCAN_UGE * 60) * H;
+  const top = Math.max(max, SCAN_UGE * 60);
+  const s = t.ugeMin.map((m, i) => { const h = m / top * H; return `<rect x="${(i * w + 1).toFixed(1)}" y="${(H - h).toFixed(1)}" width="${Math.max(1, w - 2).toFixed(1)}" height="${h.toFixed(1)}" rx="2"><title>Uge ${t.ugeNr[i] || i + 1}: ${kapTid(Math.round(m))}</title></rect>`; }).join('');
+  return `<figure class="scan-uger"><svg viewBox="0 0 ${B} ${H + 2}" role="img" aria-label="Mødetid uge for uge. Den stiplede linje er en arbejdsuge på ${SCAN_UGE} timer." preserveAspectRatio="none">
+      <line x1="0" x2="${B}" y1="${linje.toFixed(1)}" y2="${linje.toFixed(1)}" class="l48"/>${s}</svg>
+    <figcaption><span>Uge ${t.ugeNr[0] || 1}</span><span>Mødetid uge for uge · stiplet linje: ${SCAN_UGE} timer</span><span>Uge ${t.ugeNr[t.ugeNr.length - 1] || t.uger}</span></figcaption></figure>`;
+}
+function tendens(t) {
+  if (t.uger < 4 || !t.foerst) return '';
+  const diff = t.sidst - t.foerst;
+  if (Math.abs(diff) < 60) return `Mødetiden lå nogenlunde stabilt gennem perioden: ${kapTid(Math.round(t.foerst))} om ugen i første halvdel og ${kapTid(Math.round(t.sidst))} i anden.`;
+  return `Mødetiden ${diff > 0 ? 'steg' : 'faldt'} gennem perioden: fra ${kapTid(Math.round(t.foerst))} om ugen i første halvdel til ${kapTid(Math.round(t.sidst))} i anden.`;
+}
+/* Resultatet. Bruges både til egen scanning og til en åbnet sparringsfil (fremmed = sand: ingen titler findes). */
+function scanResultat(t, fremmed) {
+  const per = t.ugeNr && t.ugeNr.length ? `uge ${t.ugeNr[0]} til ${t.ugeNr[t.ugeNr.length - 1]}` : t.uger + ' uger';
+  const top = t.top.map(m => `<li><div><b>${esc(m.t)}</b><span>${[m.k ? KONTEKST[m.k] : '', m.f ? FREKVENS[m.f].toLowerCase() : '', m.n > 1 ? m.n + ' deltagere' : ''].filter(Boolean).join(' · ')}</span></div><strong>${kapTid(Math.round(m.minUge))}<small> om ugen</small></strong></li>`).join('');
+  return `<div class="scan-res" id="scan-res">
+    <p class="scan-stor">${storTid(t.minUge)}</p>
+    <p class="scan-under">om ugen i møder, ${per}. Det er ${scanPct(t.andel)} af en arbejdsuge på ${SCAN_UGE} timer.</p>
+    ${ugeSoejler(t)}
+    <p class="imp-n">${tendens(t)}</p>
+    <dl class="tal scan-tal">
+      <div><dt>Møder om ugen</dt><dd>${fmt1(t.moederUge)}</dd></div>
+      <div><dt>Mødetid i faste møderækker</dt><dd>${scanPct(t.serieAndel)}</dd></div>
+      <div><dt>Dage med 90 minutter i træk uden møder, kl. 8–17</dt><dd>${t.hul}<small> af ${t.dage}</small></dd></div>
+      <div><dt>Møder før kl. 8 eller efter kl. 17 om ugen</dt><dd>${fmt1(t.foer8Uge + t.efter17Uge)}</dd></div>
+      ${t.udenFolk ? '' : `<div><dt>Mødetid, som andre indkalder til</dt><dd>${scanPct(t.andreAndel)}</dd></div>`}
+      ${t.dobbelt ? `<div><dt>Dobbeltbookinger i perioden</dt><dd>${heltal(t.dobbelt)}</dd></div>` : ''}
+    </dl>
+    ${top ? `<h2 class="mellem">De møderækker, der fylder mest</h2><ul class="ed-liste scan-top">${top}</ul>${fremmed ? '' : '<p class="imp-n">Mødetypen er et gæt ud fra titel og deltagere.</p>'}` : ''}
+  </div>`;
+}
+const fmt1 = x => (Math.round(x * 10) / 10).toLocaleString('da-DK');
+const scanVejledning = () => `<details class="scan-vej"><summary>Sådan får du kalenderen ud som fil</summary>
+    <ul class="pk">
+      <li><b>Outlook på en pc, klassisk udgave.</b> Gå til kalenderen. Vælg Filer, Gem kalender (File, Save Calendar). Under Flere indstillinger vælger du et datointerval, der dækker perioden, og Alle detaljer. Du får en .ics-fil.</li>
+      <li><b>Ny Outlook, Outlook på nettet og Outlook på Mac.</b> De har ingen enkel eksport af en hel kalender til en fil. Brug klassisk Outlook på en pc, eller bed it om et udtræk.</li>
+      <li><b>Google Kalender.</b> På en computer, ikke i appen: Indstillinger, Importér og eksportér, Eksportér. Du får en .zip-fil, som kan vælges direkte.</li>
+      <li><b>Apple Kalender på Mac.</b> Markér kalenderen, og vælg Arkiv, Eksporter, Eksporter. Du får en .ics-fil.</li>
+    </ul>
+    <p class="imp-n">Mange virksomheder har slået eksporten fra. Så er det it, der kan hjælpe, eller du kan bruge en privat kalender til at prøve scanningen af.</p></details>`;
+
+function vScan() {
+  const chip = ([u, navn]) => `<button data-a="scan-per" data-v="${u}" data-fk="scan-u${u}" aria-pressed="${SCAN.uger === u}"${SCAN.res && SCAN.res.muligt && !SCAN.res.muligt[u] ? ' disabled' : ''}>${navn}<small> · ${u} uger</small></button>`;
+  const input = '<input type="file" id="scan-fil" accept=".ics,.csv,.zip,text/calendar,text/csv,application/zip" hidden><input type="file" id="spar-fil" accept=".json,application/json" hidden>';
+  const indgang = `<p class="step-kicker">Hvad viser din kalender? <b>· gratis scanning</b></p>
+    <h1 id="scan-top" tabindex="-1">Din kalender ved allerede, hvilket job <em>du har.</em></h1>
+    <p class="bro">Du kan bare ikke se det i den. Læg de seneste måneder ind, og se på to minutter, hvor tiden faktisk går hen: hvor mange timer der er booket, hvilke møder der fylder mest, og hvor lidt sammenhængende tid der er tilbage.</p>
+    <p class="scan-tillid">Gratis. Uden login og uden e-mail. Filen læses i din browser og sendes ingen steder hen.</p>`;
+  if (!UDSKRIFT) return `<section>${indgang}<div class="card ed-start"><p>Scanningen findes i udgaven på <a href="${BASE}#scan">${BASE_KORT}</a>. Her i forhåndsvisningen kan en kalenderfil ikke læses.</p></div></section>`;
+  const fejl = SCAN.fejl ? `<p class="fejl" role="alert">${esc(SCAN.fejl)}</p>` : '';
+  if (SCAN.travl) return `<section>${indgang}<div class="card ed-start"><p role="status">Læser ${esc(SCAN.navn)} …</p></div></section>`;
+  if (!SCAN.tal) return `<section>${indgang}
+    <fieldset class="scan-per"><legend>Hvor langt tilbage?</legend><div class="opt">${SCAN_PERIODER.map(chip).join('')}</div></fieldset>
+    <ol class="ov scan-skridt">
+      <li><span class="n">1</span><div><b>Hent kalenderen ud som fil.</b><span>Fra Outlook, Google eller Apple. Den skal dække mindst ${periodeNavn(SCAN.uger)} tilbage.</span></div></li>
+      <li><span class="n">2</span><div><b>Vælg filen her.</b><span>Tidssporet læser .ics, Googles .zip og CSV fra klassisk Outlook.</span></div></li>
+      <li><span class="n">3</span><div><b>Se, hvad kalenderen viser.</b><span>Mødetiden, de møder, der fylder mest, og den tid, der er tilbage til at tænke.</span></div></li>
+    </ol>
+    ${scanVejledning()}
+    ${fejl}
+    <div class="row" style="margin-top:18px"><button class="btn btn-red btn-stor" data-a="scan-fil" data-fk="scan-fil">Scan min kalender</button></div>
+    <p class="imp-n">Scanningen er afprøvet på konstruerede kalenderfiler, ikke på virkelige direktørkalendere. Tjek tallene mod din kalender.</p>
+    <p class="imp-n">Har du fået en sparringsfil? <button class="link" data-a="scan-spar-fil" data-fk="spar-fil">Åbn den her</button></p>
+    ${input}</section>`;
+  const t = SCAN.tal, ude = t.ude, fra = [ude.heldag && antal(ude.heldag, 'heldagsaftale', 'heldagsaftaler'), ude.weekend && ude.weekend + ' i weekenden', ude.afslaaet && antal(ude.afslaaet, 'afslået', 'afslåede'), ude.aflyst && antal(ude.aflyst, 'aflyst', 'aflyste'), ude.fri && ude.fri + ' markeret som ledig tid'].filter(Boolean);
+  const kortere = SCAN.res.uger < SCAN.uger;
+  return `<section>
+    <p class="step-kicker">Hvad viser din kalender? <b>· ${periodeNavn(SCAN.res.uger)}</b></p>
+    <h1 id="scan-top" tabindex="-1">Det viser <em>din kalender.</em></h1>
+    <fieldset class="scan-per"><legend>Hvor langt tilbage?</legend><div class="opt">${SCAN_PERIODER.map(chip).join('')}<button data-a="scan-spring" data-fk="scan-spring" aria-pressed="${SCAN.spring}">Spring ferieuger over</button></div></fieldset>
+    ${kortere ? `<p class="imp-n">Der er ${SCAN.res.uger} uger at vise${SCAN.spring && t.sprunget.length ? ', når ferieuger springes over' : ''}, ikke ${periodeNavn(SCAN.uger)}.</p>` : ''}
+    ${scanResultat(t)}
+    <p class="imp-n">${t.sprunget.length ? 'Sprunget over, fordi der var under fem mødetimer: uge ' + t.sprunget.join(', ') + '. ' : ''}${fra.length ? 'Ikke taget med: ' + fra.join(', ') + '. ' : ''}${t.blokke ? antal(t.blokke, 'aftale uden andre deltagere er', 'aftaler uden andre deltagere er') + ' regnet som tid uden møder. ' : ''}Tallene viser aftaler i kalenderen. Om du deltog, og hvad mødet førte til, står der ikke.</p>
+
+    <h2 class="mellem">Det kan kalenderen ikke svare på</h2>
+    <p class="under">Scanningen svarer på det andet af tre spørgsmål. De to andre kan kun du svare på.</p>
+    <ol class="tre-spm">${TRE_SPM.map((x, i) => `<li><span aria-hidden="true">0${i + 1}</span><div><b>${x[0]}</b><i>${i === 1 ? 'Det, scanningen viser.' : x[1]}</i></div></li>`).join('')}</ol>
+
+    <div class="doere">
+      <button class="doer" data-a="scan-videre" data-fk="scan-videre"><small>60–90 minutter</small><b>Fortsæt i den fulde analyse</b><i aria-hidden="true"></i><span>Filen følger med. Du holder møderne op mod dit mandat og vælger selv, hvad der skal ændres.${SCAN.uger > 17 || SCAN.uger < 9 ? ' Den fulde analyse bruger to til fire måneder.' : ''}</span></button>
+      <button class="doer" data-a="side" data-s="samtale"><small>20 minutter</small><b>Tal med mig om det</b><i aria-hidden="true"></i><span>Tag ét møde med, som du er i tvivl om. Du behøver ikke sende mig din kalender.</span></button>
+    </div>
+    <div class="card ed-start" style="margin-top:22px"><p class="maerke">Sparringsfil</p>
+      <p>Vil du vise resultatet til din sparringspartner? Gem en fil med tallene. Den indeholder ingen mødenavne, ingen deltagere og intet, du selv har skrevet. Møderækkerne hedder blot "Møderække 1", "Møderække 2" og så videre.</p>
+      <div class="row" style="margin-top:12px"><button class="btn btn-ghost btn-sm" data-a="scan-gem" data-fk="scan-gem">Gem sparringsfil</button><button class="btn btn-ghost btn-sm" data-a="scan-forfra" data-fk="scan-forfra">Scan en anden fil</button></div>
+      ${SPAR_GEMT ? '<p class="imp-n" role="status">Filen er gemt i din mappe til overførsler. Du bestemmer selv, om du sender den.</p>' : ''}</div>
+    <p class="imp-n">Scanningen er afprøvet på konstruerede kalenderfiler, ikke på virkelige direktørkalendere. Resultatet forsvinder, når du lukker siden.</p>
+    ${input}</section>`;
+}
+SIDE_VIS.scan = vScan;
+
+/* ---------- En åbnet sparringsfil ---------- */
+function vSparring() {
+  const luk = '<div class="row" style="margin-top:22px"><button class="btn btn-ghost btn-sm" data-a="scan-luk">Luk filen</button></div>';
+  if (!SPAR) return `<section><p class="step-kicker">Sparringsfil</p><h1>Åbn en <em>sparringsfil.</em></h1>
+    <p class="hint">En sparringsfil dannes i scanningen eller i den egne analyse. Den indeholder tal og kategorier, ingen mødenavne og ingen deltagere. Filen åbnes kun i denne browser og gemmes ikke.</p>
+    ${UDSKRIFT ? `<div class="row" style="margin-top:18px"><button class="btn btn-red" data-a="scan-spar-fil" data-fk="spar-fil">Vælg sparringsfil</button></div><input type="file" id="spar-fil" accept=".json,application/json" hidden>` : `<p>Sparringsfiler kan åbnes i udgaven på <a href="${BASE}#scan">${BASE_KORT}</a>.</p>`}
+    ${luk}</section>`;
+  if (SPAR.fejl) return `<section><p class="step-kicker">Sparringsfil</p><h1>Filen kunne <em>ikke åbnes.</em></h1><p class="fejl" role="alert">${esc(SPAR.fejl)}</p>${luk}</section>`;
+  const d = SPAR.d, a = d.analyse;
+  let analyse = '';
+  if (a) {
+    const sum = {}; let alt = 0;
+    for (const m of a.moeder) { const k = m.d || 'ingen'; sum[k] = (sum[k] || 0) + m.minUge; alt += m.minUge; }
+    const raekker = a.moeder.map(m => `<tr><td>${m.nr}</td><td>${m.k ? esc(KONTEKST[m.k]) : ''}</td><td>${m.f ? esc(FREKVENS[m.f]) : ''}</td><td class="tal-c">${kapTid(m.minUge)}</td><td>${m.r ? esc(ROLLER[m.r]) : ''}</td><td>${m.d ? esc(DOM[m.d]) : 'Ikke vurderet'}</td><td>${m.h ? esc(HANDLING[m.h]) : ''}</td><td>${m.b === -1 ? 'Uden for kernen' : m.b != null ? 'Bidrag ' + (m.b + 1) : ''}</td></tr>`).join('');
+    analyse = `<h2 class="mellem">Den fulde analyse</h2>
+      <p class="under">${a.rolle ? esc(a.rolle) + ' · ' : ''}${antal(a.bidrag, 'bidrag i mandatet', 'bidrag i mandatet')} · ${antal(a.moeder.length, 'møde eller gruppe', 'møder og grupper')} · ${kapTid(alt)} om ugen. Bidragene står som numre, fordi mandatets ord ikke er med i filen.</p>
+      <dl class="tal scan-tal">${['skal', 'maaske', 'ikke', 'nej', 'ingen'].filter(k => sum[k]).map(k => `<div><dt>${k === 'ingen' ? 'Ikke vurderet' : DOM[k]}</dt><dd>${kapTid(sum[k])}<small> om ugen</small></dd></div>`).join('')}</dl>
+      <div class="tabel-rul"><table class="spar-tabel"><caption>Møderne, størst først</caption><thead><tr><th>Nr.</th><th>Mødetype</th><th>Hyppighed</th><th>Om ugen</th><th>Rolle</th><th>Vurdering</th><th>Handling</th><th>Bidrag</th></tr></thead><tbody>${raekker}</tbody></table></div>`;
+  }
+  return `<section>
+    <p class="step-kicker">Sparringsfil <b>· ${d.dannet ? 'dannet ' + esc(d.dannet) : 'uden dato'}</b></p>
+    <h1>Det viser <em>kalenderen.</em></h1>
+    <p class="hint">Filen er åbnet i denne browser og gemmes ikke. Den indeholder tal og kategorier, ingen mødenavne og ingen deltagere.</p>
+    ${d.scan ? scanResultat(d.scan, true) : ''}
+    ${analyse}
+    ${luk}</section>`;
+}
+SIDE_VIS.sparring = vSparring;
 
 /* Start, når alt andet er indlæst. */
 const hot = window.claude && window.claude.hot;
