@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Tidssporet · Friisnæs",
+  "short_name": "Tidssporet",
+  "description": "Fra mandat til tid: undersøg forskellen på det, du er ansat til, og det, du bruger tiden på.",
+  "lang": "da",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#111111",
+  "theme_color": "#111111",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
