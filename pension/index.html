@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="version" content="0.7.0-pension">
+<meta name="version" content="0.7.1-pension">
 <title>Tidssporet for pensionskasser | Friisnæs</title>
 <meta name="description" content="Hvor i din kalender kan man se jeres strategi? Se en direktørs valg i en pensionskasse på to minutter. Konstrueret eksempel. Du skal ikke dele din kalender.">
 <meta name="author" content="Thomas Friisnæs">
@@ -791,7 +791,7 @@
 <div id="tip" role="status" aria-live="polite"></div>
 
 <script>
-const VERSION = '0.7.0-pension', UDSKRIFT = true, EGNE_FONTE = true, LOKAL = false, BASE = 'https://friisnaes.github.io/mere-tid/pension/', BASE_KORT = 'friisnaes.github.io/mere-tid/pension';
+const VERSION = '0.7.1-pension', UDSKRIFT = true, EGNE_FONTE = true, LOKAL = false, BASE = 'https://friisnaes.github.io/mere-tid/pension/', BASE_KORT = 'friisnaes.github.io/mere-tid/pension';
 /* ============================================================
    Tidssporet · kerne: kalenderopbygning og én fælles regnemotor.
    Ingen DOM her. Alt regnes i hele minutter med fuld præcision.
@@ -1388,7 +1388,7 @@ const PROFILER = [
     moenster: 'Kalenderen er fuld af legitimt arbejde. Men den beskriver jobbet som investeringsdirektør.',
     kilde: 'Konstrueret case efter Paper 03, Tiden viser, hvilket job du faktisk har. Her flyttet til en pensionskasse.',
     mandat: 'Før det investeringsdirektør i samme pensionskasse i seks år. Bestyrelsen var tydelig om mandatet: Medlemmerne skal have rådgivning, der passer til deres liv, også dem, der aldrig selv tager kontakt. Samarbejdet med overenskomstparterne skal styrkes. Og ledelsesholdet skal styrkes, så den nye investeringsdirektør får plads til at lede investeringerne.',
-    arbejdsuge: 56, akse: AKSE, seed: 5821,
+    arbejdsuge: 48, akse: AKSE, seed: 5821,
     kerne: ['Rådgivning, der når alle medlemmer', 'Samarbejdet med overenskomstparterne', 'Et stærkere ledelseshold', 'Bestyrelsen og de delegerede'],
     kerneKort: ['Rådgivningen', 'Parterne', 'Holdet', 'Bestyrelsen'],
     kontekstNavn: { best: 'Bestyrelse og delegerede', kund: 'Medlemmer og partnere' }, kontekstSaetning: { best: 'bestyrelse og delegerede', kund: 'medlemmer og partnere' },
@@ -1459,7 +1459,7 @@ const PROFILER = [
     moenster: 'Hver klage, der når ankenævnet eller pressen, går over hendes bord. Rådgiverne venter på hendes svar, og rådgivningen af alle medlemmer venter på hende.',
     kilde: 'Konstrueret eksempel. Samme pensionskasse som de syv andre profiler.',
     mandat: 'Hun kom fra posten som rådgivningschef. Direktionen har bedt om tre ting: Flere medlemmer skal have rådgivning, især dem, der aldrig selv tager kontakt. Den digitale selvbetjening skal løse flere sager uden en rådgiver. Og arbejdsgiverne skal opleve én indgang til pensionskassen. Dertil skal rådgivningsledelsen kunne afgøre sagerne selv.',
-    arbejdsuge: 54, akse: AKSE, seed: 7341,
+    arbejdsuge: 48, akse: AKSE, seed: 7341,
     kerne: ['Rådgivning til flere medlemmer', 'Digital selvbetjening', 'Én indgang for arbejdsgiverne', 'En rådgivningsledelse, der afgør sagerne selv'],
     kerneKort: ['Rådgivningen', 'Selvbetjeningen', 'Arbejdsgiverne', 'Ledelsen'],
     kontekstNavn: { kund: 'Medlemmer og arbejdsgivere' }, kontekstSaetning: { kund: 'medlemmer og arbejdsgivere' },
@@ -1516,7 +1516,7 @@ const PROFILER = [
     moenster: 'Hver udgift over en vis grænse og hver rapport til tilsynet skal forbi ham. Økonomifunktionen er god, men den venter på hans underskrift.',
     kilde: 'Konstrueret eksempel. Samme pensionskasse som de syv andre profiler.',
     mandat: 'Bestyrelsen har bedt om tre ting: Omkostningerne pr. medlem skal ned og kunne sammenlignes med de bedste. Rapporteringen til bestyrelse og tilsyn skal være hurtigere og enklere. Og kapitalplanen skal holde, også når renten ændrer sig. Dertil skal økonomifunktionen kunne godkende det, der ligger inden for budget.',
-    arbejdsuge: 52, akse: AKSE, seed: 4483,
+    arbejdsuge: 48, akse: AKSE, seed: 4483,
     kerne: ['Omkostninger pr. medlem', 'Hurtigere og enklere rapportering', 'Solvens og kapitalplan', 'En økonomifunktion, der godkender selv'],
     kerneKort: ['Omkostningerne', 'Rapporteringen', 'Kapitalplanen', 'Økonomifunktionen'],
     kontekstNavn: { kund: 'Revisorer, leverandører og tilsyn' }, kontekstSaetning: { kund: 'revisorer, leverandører og tilsyn' },
@@ -1574,7 +1574,7 @@ const PROFILER = [
     moenster: 'Alle forvaltere vil møde hende. Hver komité vil have hende i rummet. Porteføljen får det, der er tilbage.',
     kilde: 'Konstrueret eksempel. Samme pensionskasse som de syv andre profiler.',
     mandat: 'Bestyrelsen har bedt om tre ting: Afkastet efter omkostninger skal op i den bedste tredjedel. Andelen af unoterede investeringer skal øges inden for en ny risikoramme. Og klimamålene for porteføljen skal kunne dokumenteres. Dertil et investeringsteam, der beslutter inden for mandat.',
-    arbejdsuge: 55, akse: AKSE, seed: 6127,
+    arbejdsuge: 48, akse: AKSE, seed: 6127,
     kerne: ['Afkast efter omkostninger', 'Opbygningen af unoterede investeringer', 'Klimamål og aktivt ejerskab', 'Et team, der beslutter inden for mandat'],
     kerneKort: ['Afkastet', 'Unoterede', 'Klimamålene', 'Teamet'],
     kontekstNavn: { kund: 'Forvaltere, arbejdsgivere og modparter' }, kontekstSaetning: { kund: 'forvaltere, arbejdsgivere og modparter' },
@@ -1647,7 +1647,7 @@ const PROFILER = [
     moenster: 'Hver leder med en svær sag går til ham først. Det gør ham uundværlig, og det holder HR-partnerne små.',
     kilde: 'Konstrueret eksempel. Samme pensionskasse som de syv andre profiler.',
     mandat: 'Direktionen har bedt om tre ting: Et ledelsesgrundlag og en lederudvikling, der kan mærkes i hverdagen. En plan for, hvem der kan overtage de tyve vigtigste stillinger. Og en organisation, der har de kompetencer, strategien kræver om tre år. Dertil skal HR-partnerne kunne bære personalesagerne selv.',
-    arbejdsuge: 52, akse: AKSE, seed: 8341,
+    arbejdsuge: 48, akse: AKSE, seed: 8341,
     kerne: ['Ledelsesgrundlag og lederudvikling', 'Succession til de tyve vigtigste stillinger', 'Kompetencer til strategien om tre år', 'HR-partnere, der bærer sagerne selv'],
     kerneKort: ['Ledelseskvalitet', 'Succession', 'Kompetencer', 'HR-partnerne'],
     kontekstNavn: { best: 'Bestyrelse og udvalg', kund: 'Faglige parter og leverandører' }, kontekstSaetning: { best: 'bestyrelse og udvalg', kund: 'faglige parter og leverandører' },
@@ -1718,7 +1718,7 @@ const PROFILER = [
     moenster: 'Hun sidder i elleve udvalg og komitéer. Risikobilledet ligger i hendes hoved, ikke i rapporterne.',
     kilde: 'Konstrueret eksempel. Samme pensionskasse som de syv andre profiler.',
     mandat: 'Hun var pensionskassens første risikochef og har bygget funktionen op. Bestyrelsen har bedt om tre ting: En risikoramme for de unoterede investeringer, der kan følge med, når andelen vokser. En egenvurdering af risiko og solvens, bestyrelsen selv kan diskutere. Og en digital robusthed, der lever op til de nye krav. Dertil skal risikoteamet kunne stå for analyserne selv.',
-    arbejdsuge: 52, akse: AKSE, seed: 3517,
+    arbejdsuge: 48, akse: AKSE, seed: 3517,
     kerne: ['Risikorammen for unoterede investeringer', 'Egenvurderingen af risiko og solvens', 'Digital robusthed', 'Et risikoteam, der står for analyserne selv'],
     kerneKort: ['Unoterede', 'Egenvurderingen', 'Robustheden', 'Risikoteamet'],
     kontekstNavn: { kund: 'Revisorer og leverandører' }, kontekstSaetning: { kund: 'revisorer og leverandører' },
@@ -1774,7 +1774,7 @@ const PROFILER = [
     moenster: 'Kalenderen er fuld, og den ligner mandatet. Det meste skal beskyttes. Lidt kan justeres.',
     kilde: 'Konstrueret eksempel. Samme pensionskasse som de syv andre profiler.',
     mandat: 'Direktionen og bestyrelsen har bedt om fire ting: Medlemmerne skal have svar hurtigere og med færre fejl. Den nye sagsplatform skal i drift uden at vælte hverdagen. Selskabet skal kunne dokumentere sin operationelle robusthed over for tilsynet. Og driften skal ledes af fire chefer, der ikke er afhængige af hende.',
-    arbejdsuge: 50, akse: AKSE, seed: 2719,
+    arbejdsuge: 48, akse: AKSE, seed: 2719,
     kerne: ['Medlemsservice: hurtige svar og færre fejl', 'Den nye sagsplatform i drift', 'Operationel robusthed og tilsynskrav', 'Fire chefer, der driver hverdagen selv'],
     kerneKort: ['Medlemsservice', 'Sagsplatformen', 'Robusthed', 'De fire chefer'],
     kontekstNavn: { kund: 'Medlemmer og leverandører' }, kontekstSaetning: { kund: 'medlemmer og leverandører' },
@@ -1836,7 +1836,7 @@ const PROFILER = [
     moenster: 'Hun har fredet sin tid til regler og juridiske vurderinger. Tre chefer venter på svar, og forretningen møder hende først, når noget er gået galt.',
     kilde: 'Konstrueret eksempel. Samme pensionskasse som de syv andre profiler.',
     mandat: 'Hun var pensionskassens dygtigste jurist og blev direktør for 28 jurister og compliancemedarbejdere. Direktionen har bedt om fire ting: Compliance skal med, før produkter og processer bliver lavet, ikke bagefter. Juristerne skal ledes gennem tre chefer, ikke gennem hende. De nye regler om bæredygtighed og digital robusthed skal være omsat til praksis. Og bestyrelsen skal kunne forstå compliancebilledet på én side.',
-    arbejdsuge: 50, akse: AKSE, seed: 6271,
+    arbejdsuge: 48, akse: AKSE, seed: 6271,
     kerne: ['Compliance med fra starten', 'Tre chefer, der leder juristerne', 'Nye regler omsat til praksis', 'Et compliancebillede, bestyrelsen kan bruge'],
     kerneKort: ['Fra starten', 'De tre chefer', 'Nye regler', 'Bestyrelsen'],
     kontekstNavn: { kund: 'Forretningen og myndighederne' }, kontekstSaetning: { kund: 'forretningen og myndighederne' },
@@ -1890,11 +1890,11 @@ const DIREKTION = {
   firma: { navn: 'Pensionskassen', linje: 'Arbejdsmarkedspension · 420 ansatte' },
   prioriteter: ['Rådgivning, der når alle medlemmer', 'Den nye pensionsplatform i drift', 'Ledere, der driver hverdagen uden direktionen i maskinrummet'],
   folk: [
-    { id: 'ceo', rolle: 'CEO', titel: 'Administrerende direktør', uge: 56, egne: 21 },
-    { id: 'cfo', rolle: 'CFO', titel: 'Økonomidirektør', uge: 52, egne: 18 },
-    { id: 'cio', rolle: 'CIO', titel: 'Investeringsdirektør', uge: 55, egne: 22 },
-    { id: 'coo', rolle: 'COO', titel: 'Driftsdirektør', uge: 50, egne: 20 },
-    { id: 'cco', rolle: 'CCO', titel: 'Kunde- og medlemsdirektør', uge: 54, egne: 19 }
+    { id: 'ceo', rolle: 'CEO', titel: 'Administrerende direktør', uge: 48, egne: 21 },
+    { id: 'cfo', rolle: 'CFO', titel: 'Økonomidirektør', uge: 48, egne: 18 },
+    { id: 'cio', rolle: 'CIO', titel: 'Investeringsdirektør', uge: 48, egne: 22 },
+    { id: 'coo', rolle: 'COO', titel: 'Driftsdirektør', uge: 48, egne: 20 },
+    { id: 'cco', rolle: 'CCO', titel: 'Kunde- og medlemsdirektør', uge: 48, egne: 19 }
   ],
   moeder: [
     { id: 'dir', t: 'Direktionsmøde', tid: 3, med: ['ceo', 'cfo', 'cio', 'coo', 'cco'] },
@@ -1965,7 +1965,7 @@ const MANDAT_FELTER = [
   ['ansat', 'Hvad er jeg ansat til?'], ['ansvar', 'Hvad er jeg personligt ansvarlig for?'], ['kunjeg', 'Hvad kan eller bør kun jeg beslutte?'], ['andre', 'Hvad bør andre kunne håndtere?'],
   ['relationer', 'Hvilke relationer skal jeg selv bære?'], ['resultater', 'Hvilke resultater er vigtigst de næste 12–24 måneder?'], ['aendret', 'Hvad har ændret sig i mit mandat?'], ['arv', 'Hvilke dele af mit tidligere ansvar bærer jeg stadig?']
 ];
-const nyEgen = () => ({ rolle: '', virksomhed: '', kerne: ['', '', '', '', ''], kerneType: [[], [], [], [], []], mandat: {}, situation: [], arbejdsuge: 50, moeder: [], n: 1 });
+const nyEgen = () => ({ rolle: '', virksomhed: '', kerne: ['', '', '', '', ''], kerneType: [[], [], [], [], []], mandat: {}, situation: [], arbejdsuge: 48, moeder: [], n: 1 });
 const nyForm = () => ({ id: null, t: '', k: 'dir', f: 'u', ant: 4, min: 60, n: 5, ind: 'andre' });
 const nytMoede = () => ({ t: '', k: 'one', f: 'u', min: 45, n: 2, b: null });
 
@@ -2557,7 +2557,7 @@ document.addEventListener('input', e => {
   if (!k) return;
   const pid = P.id, obj = navn => S[navn][pid] || (S[navn][pid] = {});
   if (k === 'kerne') { const l = S.kerne[pid] || (S.kerne[pid] = P.kerne.slice()); l[Number(el.dataset.i)] = el.value; }
-  else if (k === 'uge') { if (P.egen) { S.egen.arbejdsuge = mellem(el.value, 30, 90, 50); aendretEgen(); } else S.uge[pid] = mellem(el.value, 30, 90, P.arbejdsuge); }
+  else if (k === 'uge') { if (P.egen) { S.egen.arbejdsuge = mellem(el.value, 30, 90, 48); aendretEgen(); } else S.uge[pid] = mellem(el.value, 30, 90, P.arbejdsuge); }
   else if (k === 'fire') { const f = S.fire[pid] || (S.fire[pid] = Object.assign({}, P.fire)); f[el.dataset.k] = el.value.slice(0, 400); }
   else if (k === 'egen') { S.egen[el.dataset.k] = el.value.slice(0, 60); aendretEgen(); }
   else if (k === 'egen-kerne') { S.egen.kerne[Number(el.dataset.i)] = el.value.slice(0, 70); aendretEgen(); }
@@ -2725,7 +2725,7 @@ function rens() {
   ny.kerneType = [0, 1, 2, 3, 4].map(i => (Array.isArray(e.kerneType) && Array.isArray(e.kerneType[i]) ? e.kerneType[i] : []).filter(t => BIDRAG_TYPER[t]));
   ny.situation = (Array.isArray(e.situation) ? e.situation : []).filter(s => SITUATION[s]);
   for (const [k] of MANDAT_FELTER) if (erObj(e.mandat) && e.mandat[k]) ny.mandat[k] = tekst(e.mandat[k], 400);
-  ny.arbejdsuge = mellem(e.arbejdsuge, 30, 90, 50);
+  ny.arbejdsuge = mellem(e.arbejdsuge, 30, 90, 48);
   // Perioden fra en hentet kalenderfil: antal uger, ugenumre og mandagenes datoer. Filnavnet gemmes ikke.
   const per = erObj(e.periode) ? e.periode : null, ug = per ? Math.round(mellem(per.uger, 4, 17, 9)) : 9;
   if (per && Array.isArray(per.ugeNr) && per.ugeNr.length === ug && Array.isArray(per.mandage) && per.mandage.length === ug && per.mandage.every(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))

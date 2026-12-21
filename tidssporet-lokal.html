@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="version" content="0.7.0">
+<meta name="version" content="0.7.1">
 <title>Tidssporet · udgave uden internet | Friisnæs</title>
 <meta name="description" content="Hvor i din kalender kan man se jeres strategi? Undersøg forskellen på det, du er ansat til, og det, du bruger tiden på. Udgave uden internet.">
 <meta name="author" content="Thomas Friisnæs">
@@ -773,7 +773,7 @@
 <div id="tip" role="status" aria-live="polite"></div>
 
 <script>
-const VERSION = '0.7.0', UDSKRIFT = true, EGNE_FONTE = true, LOKAL = true, BASE = 'https://friisnaes.github.io/mere-tid/', BASE_KORT = 'friisnaes.github.io/mere-tid';
+const VERSION = '0.7.1', UDSKRIFT = true, EGNE_FONTE = true, LOKAL = true, BASE = 'https://friisnaes.github.io/mere-tid/', BASE_KORT = 'friisnaes.github.io/mere-tid';
 /* ============================================================
    Tidssporet · kerne: kalenderopbygning og én fælles regnemotor.
    Ingen DOM her. Alt regnes i hele minutter med fuld præcision.
@@ -1372,7 +1372,7 @@ const PROFILER = [
     moenster: 'Kalenderen er fuld af legitimt arbejde. Men den beskriver jobbet som COO.',
     kilde: 'Konstrueret case efter Paper 03, Tiden viser, hvilket job du faktisk har. Her flyttet til en medicovirksomhed.',
     mandat: 'Før det COO i samme virksomhed i fem år. Bestyrelsen var tydelig om mandatet: Virksomheden skal omstilles fra at sælge udstyr til at sælge serviceaftaler, ledelsesholdet skal styrkes, og to eksterne relationer skal plejes personligt.',
-    arbejdsuge: 58, akse: AKSE, seed: 4311,
+    arbejdsuge: 48, akse: AKSE, seed: 4311,
     kerne: ['Omstillingen fra udstyr til serviceaftaler', 'Et stærkere ledelseshold', 'Den strategiske partner', 'Den største ejer og bestyrelsen'],
     kerneKort: ['Omstillingen', 'Holdet', 'Partneren', 'Ejer og bestyrelse'],
     folk: ['COO', 'CCO', 'CFO', 'Kvalitetsdirektøren'],
@@ -1451,7 +1451,7 @@ const PROFILER = [
     moenster: 'Hun bliver hentet ind i hver stor handel. Sælgerne lukker ikke uden hende, og pipelinen hænger på én kalender.',
     kilde: 'Konstrueret eksempel. Ingen virkelig person eller virksomhed.',
     mandat: 'Hun kom fra posten som salgsdirektør. Ejerne har bedt om tre ting: Mere vækst fra de kunder, virksomheden allerede har. Et tysk marked, der bærer sig selv. Og en salgsledelse, der kan lukke handler uden hende.',
-    arbejdsuge: 55, akse: AKSE, seed: 7203,
+    arbejdsuge: 48, akse: AKSE, seed: 7203,
     kerne: ['Vækst i de kunder, vi allerede har', 'Det tyske marked', 'En salgsledelse, der lukker uden mig', 'Partnerkanalen'],
     kerneKort: ['Eksisterende kunder', 'Tyskland', 'Salgsledelsen', 'Partnerne'],
     folk: ['Salgsdirektør Norden', 'Salgsdirektør UK', 'Kommerciel driftschef', 'Partnerchefen', 'Marketingchefen'],
@@ -1520,7 +1520,7 @@ const PROFILER = [
     moenster: 'Alt med et beløb i ender hos hende. Kalenderen er kontrol og godkendelse. Det, kun hun kan, står sidst.',
     kilde: 'Konstrueret eksempel. Samme virksomhed som CEO-profilen.',
     mandat: 'Bestyrelsen har bedt om tre ting: En økonomimodel for serviceaftaler, hvor indtægten kommer over år og ikke ved levering. En refinansiering, før kreditfaciliteten udløber. Og et opkøb, der kan bære servicestrategien. Dertil et økonomiteam, der kan lukke måneden uden hende.',
-    arbejdsuge: 55, akse: AKSE, seed: 5519,
+    arbejdsuge: 48, akse: AKSE, seed: 5519,
     kerne: ['Økonomimodellen for serviceaftaler', 'Refinansieringen', 'Opkøbet af en servicevirksomhed', 'Et økonomiteam, der lukker uden mig'],
     kerneKort: ['Servicemodellen', 'Refinansiering', 'Opkøbet', 'Teamet'],
     kontekstNavn: { kund: 'Banker, revisor og rådgivere' }, kontekstSaetning: { kund: 'banker, revisor og rådgivere' },
@@ -1595,7 +1595,7 @@ const PROFILER = [
     moenster: 'Alle forvaltere vil møde hende. Hver komité vil have hende i rummet. Porteføljen får det, der er tilbage.',
     kilde: 'Konstrueret eksempel. Ingen virkelig person eller virksomhed.',
     mandat: 'Bestyrelsen har bedt om tre ting: Afkastet efter omkostninger skal op i den bedste tredjedel. Andelen af unoterede investeringer skal øges inden for en ny risikoramme. Og klimamålene for porteføljen skal kunne dokumenteres. Dertil et investeringsteam, der beslutter inden for mandat.',
-    arbejdsuge: 55, akse: AKSE, seed: 6127,
+    arbejdsuge: 48, akse: AKSE, seed: 6127,
     kerne: ['Afkast efter omkostninger', 'Opbygningen af unoterede investeringer', 'Klimamål og aktivt ejerskab', 'Et team, der beslutter inden for mandat'],
     kerneKort: ['Afkastet', 'Unoterede', 'Klimamålene', 'Teamet'],
     kontekstNavn: { kund: 'Forvaltere, kunder og modparter' }, kontekstSaetning: { kund: 'forvaltere, kunder og modparter' },
@@ -1668,7 +1668,7 @@ const PROFILER = [
     moenster: 'Hver leder med en svær sag går til ham først. Det gør ham uundværlig, og det holder HR-partnerne små.',
     kilde: 'Konstrueret eksempel. Samme virksomhed som CIO-profilen.',
     mandat: 'Direktionen har bedt om tre ting: Et ledelsesgrundlag og en lederudvikling, der kan mærkes i hverdagen. En plan for, hvem der kan overtage de tyve vigtigste stillinger. Og en organisation, der har de kompetencer, strategien kræver om tre år. Dertil skal HR-partnerne kunne bære personalesagerne selv.',
-    arbejdsuge: 52, akse: AKSE, seed: 8341,
+    arbejdsuge: 48, akse: AKSE, seed: 8341,
     kerne: ['Ledelsesgrundlag og lederudvikling', 'Succession til de tyve vigtigste stillinger', 'Kompetencer til strategien om tre år', 'HR-partnere, der bærer sagerne selv'],
     kerneKort: ['Ledelseskvalitet', 'Succession', 'Kompetencer', 'HR-partnerne'],
     kontekstNavn: { best: 'Bestyrelse og udvalg', kund: 'Faglige parter og leverandører' }, kontekstSaetning: { best: 'bestyrelse og udvalg', kund: 'faglige parter og leverandører' },
@@ -1739,7 +1739,7 @@ const PROFILER = [
     moenster: 'Han er stadig den, der ved mest om platformen. Derfor ender hvert designvalg og hver hændelse hos ham.',
     kilde: 'Konstrueret eksempel. Samme virksomhed som CCO-profilen.',
     mandat: 'Han var virksomhedens første arkitekt. Bestyrelsen har bedt om tre ting: Platformen skal flyttes til en ny arkitektur inden for to år. Driften skal være stabil nok til de største kunder. Og udviklingsorganisationen skal have et ledelseslag, der træffer de tekniske beslutninger selv.',
-    arbejdsuge: 55, akse: AKSE, seed: 3907,
+    arbejdsuge: 48, akse: AKSE, seed: 3907,
     kerne: ['Platformsskiftet', 'Stabil drift og sikkerhed for de største kunder', 'Et teknisk ledelseslag, der beslutter selv', 'AI i produktet'],
     kerneKort: ['Platformsskiftet', 'Drift og sikkerhed', 'Ledelseslaget', 'AI i produktet'],
     kontekstNavn: { kund: 'Kunder og leverandører' }, kontekstSaetning: { kund: 'kunder og leverandører' },
@@ -1806,7 +1806,7 @@ const PROFILER = [
     moenster: 'Kalenderen er fuld, og den ligner mandatet. Det meste skal beskyttes. Lidt kan justeres.',
     kilde: 'Konstrueret eksempel. Samme virksomhed som CIO- og CHRO-profilen.',
     mandat: 'Direktionen og bestyrelsen har bedt om fire ting: Kunderne skal have svar hurtigere og med færre fejl. Den nye sagsplatform skal i drift uden at vælte hverdagen. Selskabet skal kunne dokumentere sin operationelle robusthed over for tilsynet. Og driften skal ledes af fire chefer, der ikke er afhængige af hende.',
-    arbejdsuge: 50, akse: AKSE, seed: 2719,
+    arbejdsuge: 48, akse: AKSE, seed: 2719,
     kerne: ['Kundeservice: hurtige svar og færre fejl', 'Den nye sagsplatform i drift', 'Operationel robusthed og tilsynskrav', 'Fire chefer, der driver hverdagen selv'],
     kerneKort: ['Kundeservice', 'Sagsplatformen', 'Robusthed', 'De fire chefer'],
     kontekstNavn: { kund: 'Kunder og leverandører' }, kontekstSaetning: { kund: 'kunder og leverandører' },
@@ -1868,7 +1868,7 @@ const PROFILER = [
     moenster: 'Han har fredet sin tid til det faglige. Seks chefer venter på svar, og klinikerne møder ham ikke.',
     kilde: 'Konstrueret eksempel. Samme virksomhed som CEO- og CFO-profilen.',
     mandat: 'Han var virksomhedens bedste udvikler og blev direktør for 140 ingeniører. Bestyrelsen har bedt om fire ting: Den næste produktgeneration skal være klar til klinisk afprøvning om 18 måneder. Udviklingen skal ledes gennem seks chefer, ikke gennem ham. Klinikerne på de største hospitaler skal med i udviklingen. Og porteføljen skal godkendes efter de nye EU-regler.',
-    arbejdsuge: 50, akse: AKSE, seed: 9157,
+    arbejdsuge: 48, akse: AKSE, seed: 9157,
     kerne: ['Næste produktgeneration klar til klinisk afprøvning', 'Seks chefer, der leder udviklingen', 'Klinikere og nøglekunder med i udviklingen', 'EU-godkendelse af porteføljen (MDR)'],
     kerneKort: ['Næste generation', 'De seks chefer', 'Klinikerne', 'Godkendelsen'],
     kontekstNavn: { kund: 'Klinikere og kunder' }, kontekstSaetning: { kund: 'klinikere og kunder' },
@@ -1929,10 +1929,10 @@ const DIREKTION = {
   firma: { navn: 'Energi', linje: 'Forsyning og energiservice · 900 ansatte' },
   prioriteter: ['Omstillingen til grøn varme', 'Kunderne over på de nye aftaler', 'Ledere, der driver anlæggene uden direktionen i maskinrummet'],
   folk: [
-    { id: 'ceo', rolle: 'CEO', titel: 'Administrerende direktør', uge: 55, egne: 21 },
-    { id: 'cfo', rolle: 'CFO', titel: 'Økonomidirektør', uge: 52, egne: 17 },
-    { id: 'coo', rolle: 'COO', titel: 'Driftsdirektør', uge: 55, egne: 22 },
-    { id: 'cco', rolle: 'CCO', titel: 'Kommerciel direktør', uge: 52, egne: 19 },
+    { id: 'ceo', rolle: 'CEO', titel: 'Administrerende direktør', uge: 48, egne: 21 },
+    { id: 'cfo', rolle: 'CFO', titel: 'Økonomidirektør', uge: 48, egne: 17 },
+    { id: 'coo', rolle: 'COO', titel: 'Driftsdirektør', uge: 48, egne: 22 },
+    { id: 'cco', rolle: 'CCO', titel: 'Kommerciel direktør', uge: 48, egne: 19 },
     { id: 'chro', rolle: 'CHRO', titel: 'HR-direktør', uge: 48, egne: 16 }
   ],
   moeder: [
@@ -2003,7 +2003,7 @@ const MANDAT_FELTER = [
   ['ansat', 'Hvad er jeg ansat til?'], ['ansvar', 'Hvad er jeg personligt ansvarlig for?'], ['kunjeg', 'Hvad kan eller bør kun jeg beslutte?'], ['andre', 'Hvad bør andre kunne håndtere?'],
   ['relationer', 'Hvilke relationer skal jeg selv bære?'], ['resultater', 'Hvilke resultater er vigtigst de næste 12–24 måneder?'], ['aendret', 'Hvad har ændret sig i mit mandat?'], ['arv', 'Hvilke dele af mit tidligere ansvar bærer jeg stadig?']
 ];
-const nyEgen = () => ({ rolle: '', virksomhed: '', kerne: ['', '', '', '', ''], kerneType: [[], [], [], [], []], mandat: {}, situation: [], arbejdsuge: 50, moeder: [], n: 1 });
+const nyEgen = () => ({ rolle: '', virksomhed: '', kerne: ['', '', '', '', ''], kerneType: [[], [], [], [], []], mandat: {}, situation: [], arbejdsuge: 48, moeder: [], n: 1 });
 const nyForm = () => ({ id: null, t: '', k: 'dir', f: 'u', ant: 4, min: 60, n: 5, ind: 'andre' });
 const nytMoede = () => ({ t: '', k: 'one', f: 'u', min: 45, n: 2, b: null });
 
@@ -2595,7 +2595,7 @@ document.addEventListener('input', e => {
   if (!k) return;
   const pid = P.id, obj = navn => S[navn][pid] || (S[navn][pid] = {});
   if (k === 'kerne') { const l = S.kerne[pid] || (S.kerne[pid] = P.kerne.slice()); l[Number(el.dataset.i)] = el.value; }
-  else if (k === 'uge') { if (P.egen) { S.egen.arbejdsuge = mellem(el.value, 30, 90, 50); aendretEgen(); } else S.uge[pid] = mellem(el.value, 30, 90, P.arbejdsuge); }
+  else if (k === 'uge') { if (P.egen) { S.egen.arbejdsuge = mellem(el.value, 30, 90, 48); aendretEgen(); } else S.uge[pid] = mellem(el.value, 30, 90, P.arbejdsuge); }
   else if (k === 'fire') { const f = S.fire[pid] || (S.fire[pid] = Object.assign({}, P.fire)); f[el.dataset.k] = el.value.slice(0, 400); }
   else if (k === 'egen') { S.egen[el.dataset.k] = el.value.slice(0, 60); aendretEgen(); }
   else if (k === 'egen-kerne') { S.egen.kerne[Number(el.dataset.i)] = el.value.slice(0, 70); aendretEgen(); }
@@ -2763,7 +2763,7 @@ function rens() {
   ny.kerneType = [0, 1, 2, 3, 4].map(i => (Array.isArray(e.kerneType) && Array.isArray(e.kerneType[i]) ? e.kerneType[i] : []).filter(t => BIDRAG_TYPER[t]));
   ny.situation = (Array.isArray(e.situation) ? e.situation : []).filter(s => SITUATION[s]);
   for (const [k] of MANDAT_FELTER) if (erObj(e.mandat) && e.mandat[k]) ny.mandat[k] = tekst(e.mandat[k], 400);
-  ny.arbejdsuge = mellem(e.arbejdsuge, 30, 90, 50);
+  ny.arbejdsuge = mellem(e.arbejdsuge, 30, 90, 48);
   // Perioden fra en hentet kalenderfil: antal uger, ugenumre og mandagenes datoer. Filnavnet gemmes ikke.
   const per = erObj(e.periode) ? e.periode : null, ug = per ? Math.round(mellem(per.uger, 4, 17, 9)) : 9;
   if (per && Array.isArray(per.ugeNr) && per.ugeNr.length === ug && Array.isArray(per.mandage) && per.mandage.length === ug && per.mandage.every(x => /^\d{4}-\d{2}-\d{2}$/.test(x)))
